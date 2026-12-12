@@ -1,3 +1,4 @@
+import { Bot, BookOpen, Smartphone, Trophy } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import { Avatar } from '../components/Avatar';
 import { APP } from '../config';
@@ -30,15 +31,19 @@ export function HomeScreen() {
 
         <nav className="home-links">
           <button className="link-row" onClick={() => navigate('/demo')}>
+            <Bot aria-hidden size={22} />
             {t('home.demo')}
           </button>
           <button className="link-row" onClick={() => navigate('/tutoriel')}>
+            <BookOpen aria-hidden size={22} />
             {t('home.tutorial')}
           </button>
           <button className="link-row" onClick={() => navigate('/classement')}>
+            <Trophy aria-hidden size={22} />
             {t('home.leaderboard')}
           </button>
           <button className="link-row" onClick={() => navigate('/bienvenue')}>
+            <Smartphone aria-hidden size={22} />
             {t('home.setup')}
           </button>
         </nav>

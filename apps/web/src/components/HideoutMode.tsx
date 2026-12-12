@@ -42,7 +42,7 @@ export function HideoutMode({ game, onExit }: { game: GameStateView; onExit: () 
     >
       <div className="hideout-content">
         <span className="hideout-time">{game.phaseEndsAt ? formatCountdown(left) : ''}</span>
-        <span className="hideout-label">🌙 {t('hideout.title')}</span>
+        <span className="hideout-label">{t('hideout.title')}</span>
         <div className={`hideout-ring${pressing ? ' pressing' : ''}`} style={{ animationDuration: `${HIDEOUT_EXIT_MS}ms` }} />
         <span className="hideout-hint">{t('hideout.exitHint')}</span>
       </div>

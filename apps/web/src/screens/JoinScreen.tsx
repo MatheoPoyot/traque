@@ -1,3 +1,4 @@
+import { ChevronLeft } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { CODE_LENGTH, isValidGameCode, normalizeGameCode, type TeamChoice } from '@traque/shared';
@@ -38,7 +39,7 @@ export function JoinScreen() {
     >
       <div className="screen-header">
         <button type="button" className="btn btn-icon" onClick={() => navigate('/')} aria-label={t('common.back')}>
-          ←
+          <ChevronLeft aria-hidden size={26} strokeWidth={2.5} />
         </button>
         <h1 className="screen-title">{t('join.title')}</h1>
       </div>

@@ -1,3 +1,4 @@
+import { ChevronLeft } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { t } from '../i18n';
@@ -20,13 +21,12 @@ export function TutorialScreen() {
     <main className="screen onboarding" data-testid="tutorial">
       <div className="screen-header">
         <button className="btn btn-icon" onClick={() => navigate('/')} aria-label={t('common.back')}>
-          ←
+          <ChevronLeft aria-hidden size={26} strokeWidth={2.5} />
         </button>
         <h1 className="screen-title">{t('tutorial.title')}</h1>
       </div>
 
       <section className="onboarding-body stack" key={index}>
-        <div className="onboarding-icon">{t(`${key}.icon`)}</div>
         <h2 className="screen-title">{t(`${key}.title`)}</h2>
         <p>{rich(t(`${key}.text`))}</p>
       </section>
@@ -48,7 +48,7 @@ export function TutorialScreen() {
       </div>
       {last && (
         <button className="btn btn-ghost btn-block" onClick={() => navigate('/demo')}>
-          🤖 {t('tutorial.tryDemo')}
+          {t('tutorial.tryDemo')}
         </button>
       )}
     </main>

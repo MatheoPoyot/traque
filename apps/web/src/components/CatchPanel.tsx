@@ -1,3 +1,4 @@
+import { Hand } from 'lucide-react';
 import { useState } from 'react';
 import type { GameStateView } from '@traque/shared';
 import { useCountdown } from '../hooks/useCountdown';
@@ -56,7 +57,7 @@ export function CatchPanel({ game }: { game: GameStateView }) {
       </div>
 
       <button className="btn btn-primary btn-block dock-action" onClick={() => setOpen(true)} disabled={game.phase !== 'hunt'}>
-        ✋ {t('catch.button')}
+        <Hand aria-hidden size={22} strokeWidth={2.25} /> {t('catch.button')}
       </button>
 
       {open && (

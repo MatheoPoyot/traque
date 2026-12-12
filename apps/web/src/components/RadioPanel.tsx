@@ -1,3 +1,4 @@
+import { Radio as RadioIcon, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { QUICK_MESSAGES, type ChatMessage, type GameStateView, type PublicPlayer } from '@traque/shared';
 import { t } from '../i18n';
@@ -42,7 +43,7 @@ export function RadioPanel({ game, me }: { game: GameStateView; me: PublicPlayer
   return (
     <>
       <button className="dock-btn" onClick={() => setOpen(true)} aria-label={t('radio.button')} data-testid="radio-fab">
-        📻
+        <RadioIcon aria-hidden size={26} strokeWidth={2.25} />
         {unread > 0 && (
           <span className="badge" data-testid="radio-unread">
             {unread > 9 ? '9+' : unread}
@@ -55,13 +56,13 @@ export function RadioPanel({ game, me }: { game: GameStateView; me: PublicPlayer
           <div className="sheet radio-sheet" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={t('radio.button')}>
             <div className="radio-head">
               <h2 className="screen-title" style={{ fontSize: '1.5rem', margin: 0 }}>
-                📻 {t('radio.title', { channel: t(`radio.channels.${channel}`) })}
+                {t('radio.title', { channel: t(`radio.channels.${channel}`) })}
               </h2>
               <button className="btn btn-ghost radio-close" onClick={() => setOpen(false)} aria-label={t('radio.close')}>
-                ✕
+                <X aria-hidden size={24} />
               </button>
             </div>
-            <p className="muted small" style={{ margin: 0 }}>🔒 {t('radio.private')}</p>
+            <p className="muted small" style={{ margin: 0 }}>{t('radio.private')}</p>
 
             <div className="radio-list" ref={listRef} data-testid="radio-list">
               {chat.length === 0 && <p className="muted small">{t('radio.empty')}</p>}

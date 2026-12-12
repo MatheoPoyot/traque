@@ -1,3 +1,4 @@
+import { ChevronLeft } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { PLAYER_AVATARS, PLAYER_COLORS } from '@traque/shared';
@@ -39,7 +40,7 @@ export function ProfileScreen() {
       <div className="screen-header">
         {current && (
           <button type="button" className="btn btn-icon" onClick={() => navigate(-1)} aria-label={t('common.back')}>
-            ←
+            <ChevronLeft aria-hidden size={26} strokeWidth={2.5} />
           </button>
         )}
         <h1 className="screen-title">{t('profile.title')}</h1>

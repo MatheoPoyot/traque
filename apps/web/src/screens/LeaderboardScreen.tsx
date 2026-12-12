@@ -1,3 +1,4 @@
+import { ChevronLeft } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import type { LeaderboardPeriod, LeaderboardView } from '@traque/shared';
@@ -38,7 +39,7 @@ export function LeaderboardScreen() {
     <main className="screen">
       <div className="screen-header">
         <button className="btn btn-icon" onClick={() => navigate('/')} aria-label={t('common.back')}>
-          ←
+          <ChevronLeft aria-hidden size={26} strokeWidth={2.5} />
         </button>
         <h1 className="screen-title">{t('leaderboard.title')}</h1>
       </div>
@@ -97,18 +98,18 @@ export function LeaderboardScreen() {
 
               {view.recent.length > 0 && (
                 <section className="stack" style={{ gap: 8 }}>
-                  <h2 className="label" style={{ margin: 0 }}>{t('leaderboard.recent')}</h2>
+                  <h2 className="section-title">{t('leaderboard.recent')}</h2>
                   {view.recent.map((g) => (
                     <div key={g.resultId} className="card recent-game">
                       <span className="stack" style={{ gap: 2 }}>
                         <strong>{g.winner === 'hunters' ? t('leaderboard.winnerHunters') : t('leaderboard.winnerRunners')}</strong>
                         <span className="muted small">
-                          {dateFormat.format(g.endedAt)} · {t('leaderboard.players', { n: g.playerCount })}
+                          {dateFormat.format(g.endedAt)}, {t('leaderboard.players', { n: g.playerCount })}
                         </span>
                       </span>
                       {g.youPlayed && g.replayAvailable ? (
                         <button className="btn btn-secondary" onClick={() => navigate(`/replay/${g.resultId}`)}>
-                          🎬 {t('leaderboard.replay')}
+                          {t('leaderboard.replay')}
                         </button>
                       ) : (
                         <span className="muted small">

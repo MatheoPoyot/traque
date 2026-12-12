@@ -1,3 +1,4 @@
+import { History, RotateCcw, Trophy } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import { useNavigate } from 'react-router';
 import type { GameStateView, PlayerScore } from '@traque/shared';
@@ -9,13 +10,13 @@ import { setCurrentGame } from '../lib/device';
 import { call } from '../net/socket';
 import { useGameStore } from '../store/gameStore';
 
-/** « survie +5 · jamais attrapé +10 » : d'où viennent les points. */
+/** « survie +5, jamais attrapé +10 » : d'où viennent les points. */
 function breakdown(s: PlayerScore): string {
   const parts: string[] = [];
   for (const key of ['survival', 'neverCaught', 'catches', 'teamBonus'] as const) {
     if (s[key] > 0) parts.push(t(`ended.breakdown.${key}`, { n: s[key] }));
   }
-  return parts.join(' · ');
+  return parts.join(', ');
 }
 
 /** Écran de fin de manche : vainqueur, classement avec les points, rejouer. */
@@ -55,7 +56,6 @@ export function EndedView({ game }: { game: GameStateView }) {
   return (
     <main className="screen ended" style={{ '--tc': color } as CSSProperties}>
       <div className="ended-hero" style={{ marginTop: 24 }}>
-        <p className="label">{t('ended.title')}</p>
         <h1 className="ended-winner" data-testid="winner">
           {result?.winner === 'hunters' ? t('ended.huntersWin') : t('ended.runnersWin')}
         </h1>
@@ -67,21 +67,20 @@ export function EndedView({ game }: { game: GameStateView }) {
 
       {result && (
         <section className="stack">
-          <h2 className="label" style={{ margin: 0 }}>{t('ended.scores')}</h2>
+          <h2 className="section-title">{t('ended.scores')}</h2>
           <div className="scoreboard" data-testid="scoreboard">
             {result.scores.map((s, i) => {
               const p = byId.get(s.playerId);
               if (!p) return null;
-              const teamColor = p.team === 'hunter' ? APP.colors.hunter : APP.colors.runner;
               return (
                 <div key={s.playerId} className={`score-row ${p.id === game.youId ? 'score-me' : ''}`}>
                   <span className="score-rank">{i + 1}</span>
                   <Avatar avatar={p.avatar} color={p.color} />
                   <span className="stack" style={{ gap: 0, minWidth: 0 }}>
                     <span className="player-name">
-                      {p.name} <span className="team-dot" style={{ '--tc': teamColor, display: 'inline-block', width: 10, height: 10 } as CSSProperties} />
+                      {p.name}
                     </span>
-                    <span className="player-meta">{[fate(p.id), breakdown(s)].filter(Boolean).join(' — ')}</span>
+                    <span className="player-meta">{[fate(p.id), breakdown(s)].filter(Boolean).join('. ')}</span>
                   </span>
                   <span className="score-total">{t('ended.pts', { n: s.total })}</span>
                 </div>
@@ -95,6 +94,7 @@ export function EndedView({ game }: { game: GameStateView }) {
         <nav className="home-links">
           {game.result?.resultId && (
             <button className="link-row" onClick={() => navigate(`/replay/${game.result!.resultId}`)}>
+              <History aria-hidden size={22} />
               {t('ended.replay')}
             </button>
           )}
@@ -103,6 +103,7 @@ export function EndedView({ game }: { game: GameStateView }) {
               className="link-row"
               onClick={() => navigate(`/classement?groupe=${game.group!.id}`)}
             >
+              <Trophy aria-hidden size={22} />
               {t('ended.leaderboard')}
             </button>
           )}
@@ -112,7 +113,7 @@ export function EndedView({ game }: { game: GameStateView }) {
       <div className="bottom-bar">
         {isHost ? (
           <button className="btn btn-primary btn-block" onClick={rematch}>
-            🔁 {t('ended.rematch')}
+            <RotateCcw aria-hidden size={22} /> {t('ended.rematch')}
           </button>
         ) : (
           <p className="muted small" style={{ textAlign: 'center', margin: 0 }}>{t('ended.waitingRematch')}</p>

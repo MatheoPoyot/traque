@@ -29,7 +29,7 @@ test('radio d\'équipe : chaque équipe n\'entend que ses coéquipiers', async (
   // Hugo envoie un message rapide.
   await openRadio(hugo.page);
   await expect(hugo.page.getByRole('dialog')).toContainText('Radio des chasseurs');
-  await hugo.page.getByRole('button', { name: '👀 Je le vois !' }).click();
+  await hugo.page.getByRole('button', { name: 'Je le vois !' }).click();
   await expect(hugo.page.getByTestId('radio-list')).toContainText('Je le vois !');
 
   // Léa (chasseuse) voit la pastille « 1 message non lu », puis le message.
@@ -44,7 +44,7 @@ test('radio d\'équipe : chaque équipe n\'entend que ses coéquipiers', async (
   await openRadio(remi.page);
   await expect(remi.page.getByRole('dialog')).toContainText('Radio des fuyards');
   await expect(remi.page.getByTestId('radio-list')).toContainText('Aucun message');
-  await expect(remi.page.getByRole('button', { name: '👀 Je le vois !' })).toHaveCount(0);
+  await expect(remi.page.getByRole('button', { name: 'Je le vois !' })).toHaveCount(0);
   await remi.page.getByPlaceholder('Écris un message…').fill('Je suis derrière le kiosque');
   await remi.page.getByRole('button', { name: 'Envoyer' }).click();
   await expect(rose.page.getByTestId('radio-unread')).toHaveText('1');

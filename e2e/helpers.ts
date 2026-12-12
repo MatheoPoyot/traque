@@ -48,10 +48,10 @@ export async function visiblePins(page: Page): Promise<string[]> {
   return (await page.locator('.leaflet-marker-pane .pin .pin-name').allTextContents()).sort();
 }
 
-/** Noms affichés sur les marqueurs de PING (« Rémi · il y a 4 s » → « Rémi »). */
+/** Noms affichés sur les marqueurs de PING (« Rémi, il y a 4 s » → « Rémi »). */
 export async function pingPins(page: Page): Promise<string[]> {
   const texts = await page.locator('.leaflet-marker-pane .ping-pin .pin-name').allTextContents();
-  return texts.map((t) => t.split(' · ')[0]!).sort();
+  return texts.map((t) => t.split(', ')[0]!).sort();
 }
 
 /** Crée une partie (l'hôte est chasseur) et fait rejoindre les autres. Renvoie le code. */

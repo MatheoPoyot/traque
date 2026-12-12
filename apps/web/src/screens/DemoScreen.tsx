@@ -1,3 +1,4 @@
+import { ChevronLeft } from 'lucide-react';
 import { useState, type CSSProperties } from 'react';
 import { useNavigate } from 'react-router';
 import type { LatLng, Team } from '@traque/shared';
@@ -40,7 +41,7 @@ export function DemoScreen() {
     <main className="screen">
       <div className="screen-header">
         <button className="btn btn-icon" onClick={() => navigate('/')} aria-label={t('common.back')}>
-          ←
+          <ChevronLeft aria-hidden size={26} strokeWidth={2.5} />
         </button>
         <h1 className="screen-title">{t('demo.title')}</h1>
       </div>
@@ -67,7 +68,7 @@ export function DemoScreen() {
 
       <div className="bottom-bar">
         <button className="btn btn-primary btn-block" disabled={busy || !sessionReady} onClick={start}>
-          {busy ? t('demo.locating') : `🤖 ${t('demo.start')}`}
+          {busy ? t('demo.locating') : t('demo.start')}
         </button>
       </div>
     </main>

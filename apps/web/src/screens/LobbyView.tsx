@@ -1,3 +1,4 @@
+import { ArrowLeftRight, ChevronLeft, Pencil, X } from 'lucide-react';
 import { useState, type CSSProperties } from 'react';
 import { useNavigate } from 'react-router';
 import type { GameStateView, PublicPlayer, Team } from '@traque/shared';
@@ -34,7 +35,7 @@ function PlayerRow({ p, me, canMove, onMove }: { p: PublicPlayer; me: boolean; c
       </span>
       {p.isHost && <span className="tag tag-host">{t('lobby.host')}</span>}
       {!p.isHost && <span className={`tag ${p.ready ? 'tag-ready' : ''}`}>{p.ready ? t('lobby.readyDone') : t('lobby.waiting')}</span>}
-      {canMove && <span aria-hidden className="muted">⇄</span>}
+      {canMove && <ArrowLeftRight aria-hidden size={20} className="muted" />}
     </button>
   );
 }
@@ -71,7 +72,7 @@ export function LobbyView({ game }: { game: GameStateView }) {
     <main className="screen">
       <div className="screen-header">
         <button className="btn btn-icon" onClick={leave} aria-label={t('lobby.leave')}>
-          ←
+          <ChevronLeft aria-hidden size={26} strokeWidth={2.5} />
         </button>
         <h1 className="screen-title">{t('lobby.title')}</h1>
       </div>
@@ -84,7 +85,6 @@ export function LobbyView({ game }: { game: GameStateView }) {
           return (
             <section key={team} className="team-block" style={{ '--tc': TEAM_COLOR[team] } as CSSProperties}>
               <div className="team-block-head">
-                <span className="team-dot" />
                 <h2>{t(`team.${team}s`)}</h2>
                 <span className="spacer" />
                 <span className="team-count">{members.length}</span>
@@ -112,8 +112,8 @@ export function LobbyView({ game }: { game: GameStateView }) {
           <h2 className="section-title">{t('lobby.settingsTitle')}</h2>
           <span className="spacer" />
           {isHost && (
-            <button className="btn btn-ghost" style={{ minHeight: 36 }} onClick={() => setEditing((e) => !e)}>
-              {editing ? '✕' : '✎'}
+            <button className="btn btn-ghost" style={{ minHeight: 40 }} onClick={() => setEditing((e) => !e)} aria-label={editing ? t('common.close') : t('lobby.edit')}>
+              {editing ? <X aria-hidden size={22} /> : <Pencil aria-hidden size={20} />}
             </button>
           )}
         </div>

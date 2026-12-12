@@ -1,3 +1,4 @@
+import { LocateFixed, Moon, Radar, Shrink } from 'lucide-react';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { GameStateView } from '@traque/shared';
 import { CatchPanel, CatchPrompt } from '../components/CatchPanel';
@@ -75,7 +76,7 @@ export function InGameView({ game }: { game: GameStateView }) {
           <span className="hud-role">
             <span className="hud-team">
               <span className="team-dot" />
-              {t('game.youAre', { team: t(`team.${team}`) })}
+              {t('game.youAre', { team: t(`team.${team}`).toLowerCase() })}
             </span>
             <span className="hud-phase">
               {game.demo && <span className="demo-badge">{t('demo.badge')}</span>}
@@ -87,12 +88,12 @@ export function InGameView({ game }: { game: GameStateView }) {
         <div className="hud-chips">
           {game.phase === 'hunt' && game.nextPingAt && (
             <div className="hud-chip" data-testid="next-ping">
-              📡 {t('game.nextPing')} <Countdown endsAt={game.nextPingAt} className="hud-chip-time" />
+              <Radar aria-hidden size={18} strokeWidth={2.25} /> {t('game.nextPing')} <Countdown endsAt={game.nextPingAt} className="hud-chip-time" />
             </div>
           )}
           {game.nextShrinkAt && (
             <div className="hud-chip" data-testid="next-shrink">
-              ⭕ {t('game.nextShrink')} <Countdown endsAt={game.nextShrinkAt} className="hud-chip-time" />
+              <Shrink aria-hidden size={18} strokeWidth={2.25} /> {t('game.nextShrink')} <Countdown endsAt={game.nextShrinkAt} className="hud-chip-time" />
             </div>
           )}
         </div>
@@ -101,11 +102,11 @@ export function InGameView({ game }: { game: GameStateView }) {
       <div className="hud-alerts">
         {pingFlash && (
           <div className="alert alert-ping" role="status">
-            📡 {team === 'hunter' ? t('game.pingHunter') : t('game.pingRunner')}
+            {team === 'hunter' ? t('game.pingHunter') : t('game.pingRunner')}
           </div>
         )}
         {me && <ZoneAlert game={game} me={me} fix={myFix} />}
-        {me?.status === 'spectator' && <div className="alert">👀 {t('game.spectator')}</div>}
+        {me?.status === 'spectator' && <div className="alert">{t('game.spectator')}</div>}
         {locationError && <div className="alert alert-warn">{t(`game.locationErrors.${locationError}`)}</div>}
         {!myFix && !locationError && playing && <div className="alert">{t('game.waitingGps')}</div>}
       </div>
@@ -118,12 +119,12 @@ export function InGameView({ game }: { game: GameStateView }) {
           {team === 'hunter' && playing && !hunterWaiting && <CatchPanel game={game} />}
           {team === 'runner' && !mustWake && (
             <button className="btn btn-dark btn-block dock-action" onClick={() => setHideout(true)} data-testid="hideout-fab">
-              🌙 {t('hideout.button')}
+              <Moon aria-hidden size={22} strokeWidth={2.25} /> {t('hideout.button')}
             </button>
           )}
         </div>
         <button className="dock-btn" onClick={() => setRecenter((n) => n + 1)} aria-label={t('game.recenter')}>
-          ◎
+          <LocateFixed aria-hidden size={26} strokeWidth={2.25} />
         </button>
       </nav>
 

@@ -12,9 +12,9 @@ test('premier lancement : bienvenue, position, installation, notifications, cons
   await expect(page.getByTestId('onboarding')).toContainText('Bienvenue !');
   await page.getByRole('button', { name: 'Suivant' }).click();
 
-  await expect(page.getByText('Étape 1 sur 4')).toBeVisible();
-  await page.getByRole('button', { name: '📍 Autoriser ma position' }).click();
-  await expect(page.getByText('Position autorisée ✓')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Ta position' })).toBeVisible();
+  await page.getByRole('button', { name: 'Autoriser ma position' }).click();
+  await expect(page.getByText('Position autorisée')).toBeVisible();
   await page.getByRole('button', { name: 'Suivant' }).click();
 
   await expect(page.getByRole('heading', { name: "Installe l'appli" })).toBeVisible();
@@ -72,7 +72,7 @@ test('mode cachette : écran noir, sortie par appui long, et sortie automatique 
   // On y retourne… et un chasseur annonce une prise : l'écran se rallume tout seul.
   await page.getByTestId('hideout-fab').click();
   await expect(hideout).toBeVisible();
-  await hugo.page.getByRole('button', { name: "✋ J'ai attrapé…" }).click();
+  await hugo.page.getByRole('button', { name: "J'ai attrapé…" }).click();
   await hugo.page.locator('.sheet').getByText('Rémi').click();
   await hugo.page.getByRole('button', { name: "Confirmer : j'ai attrapé Rémi" }).click();
   await expect(hideout).toBeHidden();

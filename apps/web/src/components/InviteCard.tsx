@@ -1,3 +1,4 @@
+import { QrCode, Share2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { APP } from '../config';
@@ -41,21 +42,18 @@ export function InviteCard({ code }: { code: string }) {
   // Le code est présenté comme un dossard de course : c'est l'élément fort de la salle d'attente.
   return (
     <section className="bib" aria-label={t('lobby.code')}>
-      <div className="bib-band">
-        <span>{APP.name}</span>
-        <span>{t('lobby.bibTitle')}</span>
-      </div>
       <div className="bib-body">
+        <span className="bib-label">{t('lobby.code')}</span>
         <span className="bib-code" data-testid="game-code">
           {code}
         </span>
         <div className="bib-actions">
           <button className="btn btn-primary" onClick={share}>
-            {t('lobby.invite')}
+            <Share2 aria-hidden size={20} /> {t('lobby.invite')}
           </button>
           {qr && (
             <button className="btn btn-secondary" onClick={() => setShowQr((v) => !v)} aria-expanded={showQr}>
-              {showQr ? t('lobby.hideQr') : t('lobby.showQr')}
+              <QrCode aria-hidden size={20} /> {showQr ? t('lobby.hideQr') : t('lobby.showQr')}
             </button>
           )}
         </div>

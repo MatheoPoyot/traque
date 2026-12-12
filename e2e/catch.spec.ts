@@ -19,7 +19,7 @@ test('prises : confirmation, contestation, validation auto, scores et revanche',
   await host.page.getByRole('button', { name: 'Lancer la partie' }).click();
 
   const claim = async (name: string) => {
-    await host.page.getByRole('button', { name: "✋ J'ai attrapé…" }).click();
+    await host.page.getByRole('button', { name: "J'ai attrapé…" }).click();
     await host.page.locator('.sheet').getByText(name).click();
     await host.page.getByRole('button', { name: `Confirmer : j'ai attrapé ${name}` }).click();
   };
@@ -49,7 +49,7 @@ test('prises : confirmation, contestation, validation auto, scores et revanche',
   await expect(remi.page.getByTestId('scoreboard')).toContainText('attrapé par Hugo');
 
   // Revanche : tout le monde revient dans la salle d'attente.
-  await host.page.getByRole('button', { name: '🔁 Rejouer' }).click();
+  await host.page.getByRole('button', { name: 'Rejouer' }).click();
   for (const p of [host, remi, rose]) await expect(p.page.getByText("Salle d'attente")).toBeVisible();
   await expect(remi.page.getByRole('button', { name: 'Je suis prêt' })).toBeVisible();
 });

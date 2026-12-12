@@ -1,3 +1,4 @@
+import { ChevronLeft } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { DEFAULT_SETTINGS, type GameSettings, type TeamChoice } from '@traque/shared';
@@ -40,7 +41,7 @@ export function CreateScreen() {
     <main className="screen">
       <div className="screen-header">
         <button className="btn btn-icon" onClick={() => navigate('/')} aria-label={t('common.back')}>
-          ←
+          <ChevronLeft aria-hidden size={26} strokeWidth={2.5} />
         </button>
         <h1 className="screen-title">{t('create.title')}</h1>
       </div>

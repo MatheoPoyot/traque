@@ -24,18 +24,18 @@ export function ZoneAlert({ game, me, fix }: { game: GameStateView; me: PublicPl
     return locallyOut ? <div className="alert">{t('game.hunterOut')}</div> : null;
   }
   if (since === null) {
-    return locallyOut ? <div className="alert alert-danger">⚠️ {t('game.outOfZone')}</div> : null;
+    return locallyOut ? <div className="alert alert-danger">{t('game.outOfZone')}</div> : null;
   }
   if (toExpose > 0) {
     return (
       <div className="alert alert-danger" data-testid="zone-alert">
-        ⚠️ {t('game.outVisibleIn', { time: formatCountdown(toExpose) })}
+        {t('game.outVisibleIn', { time: formatCountdown(toExpose) })}
       </div>
     );
   }
   return (
     <div className="alert alert-danger alert-strong" data-testid="zone-alert">
-      👁 {t('game.outCaughtIn', { time: formatCountdown(toCatch) })}
+      {t('game.outCaughtIn', { time: formatCountdown(toCatch) })}
     </div>
   );
 }

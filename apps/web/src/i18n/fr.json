@@ -1,6 +1,7 @@
 {
   "common": {
     "back": "Retour",
+    "close": "Fermer",
     "cancel": "Annuler",
     "save": "Enregistrer",
     "continue": "Continuer",
@@ -25,10 +26,10 @@
     "join": "Rejoindre",
     "hello": "Salut {name}",
     "editProfile": "Modifier mon profil",
-    "setup": "📲 Installer l'appli et autorisations",
-    "demo": "🤖 Démo contre des bots",
-    "tutorial": "📖 Comment jouer",
-    "leaderboard": "🏆 Classement"
+    "setup": "Installer l'appli et autorisations",
+    "demo": "Démo contre des bots",
+    "tutorial": "Comment jouer",
+    "leaderboard": "Classement"
   },
   "profile": {
     "title": "Ton profil",
@@ -64,7 +65,7 @@
     "caughtMode": "Joueur attrapé",
     "caughtSpectator": "Devient spectateur",
     "caughtHunter": "Rejoint les chasseurs",
-    "summary": "{duration} · pings {ping} · avance {headStart} · zone {zone}",
+    "summary": "{duration}, pings toutes les {ping}, {headStart} d'avance, zone de {zone}",
     "sectionTime": "Temps",
     "sectionPings": "Pings",
     "sectionZone": "Zone de jeu"
@@ -77,15 +78,16 @@
     "submit": "Rejoindre la partie"
   },
   "lobby": {
+    "edit": "Modifier les réglages",
     "title": "Salle d'attente",
-    "code": "Code",
+    "code": "Code de la partie",
     "invite": "Inviter",
     "inviteShareText": "Rejoins ma partie de {app} ! Code : {code}",
     "copied": "Lien copié !",
     "switchTo": "Passer chez les {team}",
     "ready": "Je suis prêt",
     "notReady": "Pas prêt",
-    "readyDone": "Prêt ✓",
+    "readyDone": "Prêt",
     "host": "Hôte",
     "you": "toi",
     "offline": "hors ligne",
@@ -106,7 +108,6 @@
     },
     "showQr": "QR code",
     "hideQr": "Masquer le QR code",
-    "bibTitle": "Partie",
     "settingsTitle": "Réglages"
   },
   "game": {
@@ -162,7 +163,7 @@
     "runnersWin": "Les fuyards gagnent",
     "reasonTime": "Le temps est écoulé : les fuyards encore libres l'emportent.",
     "reasonAllCaught": "Tous les fuyards ont été attrapés.",
-    "youWon": "Bravo, tu as gagné ! 🏆",
+    "youWon": "Bravo, tu as gagné !",
     "youLost": "Perdu… revanche ?",
     "home": "Retour à l'accueil",
     "scores": "Classement de la manche",
@@ -178,8 +179,8 @@
       "catches": "prises +{n}",
       "teamBonus": "équipe +{n}"
     },
-    "replay": "🎬 Revoir la partie",
-    "leaderboard": "🏆 Classement du groupe"
+    "replay": "Revoir la partie",
+    "leaderboard": "Classement du groupe"
   },
   "connection": {
     "offline": "Connexion perdue… reconnexion en cours",
@@ -217,19 +218,19 @@
     "close": "Fermer",
     "you": "Toi",
     "quick": {
-      "see_him": "👀 Je le vois !",
-      "going_north": "⬆️ Je vais au nord",
-      "going_south": "⬇️ Je vais au sud",
-      "going_east": "➡️ Je vais à l'est",
-      "going_west": "⬅️ Je vais à l'ouest",
-      "need_help": "🆘 Besoin d'aide",
-      "coming": "🏃 J'arrive",
-      "searching_here": "🔍 Je fouille ici",
-      "hunter_spotted": "🚨 Chasseur repéré !",
-      "moving": "🏃 Je bouge",
-      "hidden": "🤫 Je suis caché",
-      "stay_hidden": "🙊 Restez cachés",
-      "all_clear": "✅ Voie libre"
+      "see_him": "Je le vois !",
+      "going_north": "Je vais au nord",
+      "going_south": "Je vais au sud",
+      "going_east": "Je vais à l'est",
+      "going_west": "Je vais à l'ouest",
+      "need_help": "Besoin d'aide",
+      "coming": "J'arrive",
+      "searching_here": "Je fouille ici",
+      "hunter_spotted": "Chasseur repéré !",
+      "moving": "Je bouge",
+      "hidden": "Je suis caché",
+      "stay_hidden": "Restez cachés",
+      "all_clear": "Voie libre"
     }
   },
   "alerts": {
@@ -241,12 +242,12 @@
     "push": "Notifications",
     "pushHint": "Pour être prévenu même écran éteint ou appli fermée.",
     "pushEnable": "Activer les notifications",
-    "pushOn": "Notifications activées ✓",
+    "pushOn": "Notifications activées",
     "pushDenied": "Notifications bloquées : autorise-les dans les réglages du navigateur.",
     "pushUnsupported": "Ce navigateur ne gère pas les notifications.",
-    "pushNeedsInstall": "Sur iPhone : installe d'abord l'appli (Partager → « Sur l'écran d'accueil »), puis ouvre-la depuis l'icône.",
-    "shrinkSoon": "⭕ La zone rétrécit dans 30 secondes !",
-    "start": "🏁 La chasse commence !"
+    "pushNeedsInstall": "Sur iPhone : installe d'abord l'appli (Partager, puis « Sur l'écran d'accueil »), puis ouvre-la depuis l'icône.",
+    "shrinkSoon": "La zone rétrécit dans 30 secondes !",
+    "start": "La chasse commence !"
   },
   "hideout": {
     "button": "Mode cachette",
@@ -258,21 +259,20 @@
     "skip": "Passer",
     "next": "Suivant",
     "start": "C'est parti !",
-    "step": "Étape {n} sur {total}",
     "welcomeTitle": "Bienvenue !",
     "welcomeText": "{app} est un cache-cache géant en extérieur. Ton téléphone sert de radar : il partage ta position avec le jeu pendant la manche, et seulement pendant la manche.",
     "locationTitle": "Ta position",
     "locationText": "Le jeu a besoin de ta position pour savoir si tu es dans la zone et pour la montrer à ton équipe.",
     "locationButton": "Autoriser ma position",
-    "locationOk": "Position autorisée ✓",
-    "locationDenied": "Position refusée. Va dans les réglages du navigateur (icône 🔒 à côté de l'adresse) → Position → Autoriser, puis recharge la page.",
+    "locationOk": "Position autorisée",
+    "locationDenied": "Position refusée. Va dans les réglages du navigateur (le cadenas à côté de l'adresse), puis Position, puis Autoriser, puis recharge la page.",
     "locationUnavailable": "Position introuvable pour l'instant. Va dehors ou active le GPS du téléphone.",
     "installTitle": "Installe l'appli",
     "installText": "Installée sur l'écran d'accueil, l'appli s'ouvre en plein écran, comme une vraie appli. Gratuit, sans store, sans compte.",
     "installButton": "Installer l'appli",
-    "installDone": "L'appli est installée ✓",
+    "installDone": "L'appli est installée",
     "iosSteps": [
-      "Touche le bouton Partager ⬆️ en bas de Safari.",
+      "Touche le bouton Partager (le carré avec une flèche) en bas de Safari.",
       "Choisis « Sur l'écran d'accueil ».",
       "Touche « Ajouter », puis ouvre {app} depuis son icône."
     ],
@@ -287,14 +287,14 @@
     "tipsTitle": "Avant de jouer",
     "tips": [
       "Garde l'appli ouverte et l'écran allumé : un téléphone verrouillé ne partage plus sa position (tes coéquipiers verront « signal perdu »).",
-      "Caché ? Active le mode cachette 🌙 : écran presque noir, le jeu continue. Appui long pour en sortir.",
+      "Caché ? Active le mode cachette : écran presque noir, le jeu continue. Appui long pour en sortir.",
       "Pense à charger ton téléphone : le GPS consomme de la batterie."
     ]
   },
   "group": {
     "title": "Groupe d'amis",
     "choose": "Choisir le groupe",
-    "new": "➕ Nouveau groupe…",
+    "new": "Nouveau groupe…",
     "name": "Nom du groupe",
     "placeholder": "Ex. : Les potes du foot",
     "default": "Mes potes",
@@ -320,22 +320,18 @@
     "tryDemo": "Essayer contre des bots",
     "slides": [
       {
-        "icon": "🎯",
         "title": "Deux équipes",
         "text": "Les **fuyards** se cachent, les **chasseurs** les traquent. Au départ, les fuyards ont quelques minutes d'avance : les chasseurs attendent."
       },
       {
-        "icon": "📡",
         "title": "Les pings",
         "text": "Les chasseurs ne voient pas les fuyards en direct. À chaque **ping** (toutes les 5 min par défaut), ils découvrent où se trouvait chaque fuyard à cet instant. Les fuyards voient leurs coéquipiers en direct, jamais les chasseurs."
       },
       {
-        "icon": "⭕",
         "title": "La zone",
         "text": "Reste dans le cercle rouge ! Hors zone plus de 30 s, tu deviens visible par les chasseurs ; plus de 2 min, tu es éliminé. La zone peut rétrécir : la prochaine est annoncée en pointillés."
       },
       {
-        "icon": "✋",
         "title": "Attraper et marquer",
         "text": "Un chasseur qui touche un fuyard appuie sur « J'ai attrapé… ». Le fuyard confirme ou conteste. Points : fuyard +1 toutes les 3 min libre, +10 s'il n'est jamais pris ; chasseur +3 par prise, +10 si tous les fuyards sont éliminés."
       }
@@ -348,7 +344,7 @@
     "month": "Ce mois-ci",
     "player": "Joueur",
     "pts": "pts",
-    "games": "{n} partie(s) · {w} victoire(s)",
+    "games": "{n} partie(s), {w} victoire(s)",
     "you": "toi",
     "empty": "Aucune partie sur cette période.",
     "recent": "Dernières parties",
@@ -369,6 +365,6 @@
     "gone": "Ce replay n'existe plus (les trajets sont effacés au bout de 7 jours).",
     "forbidden": "Seuls les joueurs de cette partie peuvent la revoir.",
     "privacy": "Trajets effacés automatiquement 7 jours après la partie.",
-    "caught": "✋ {runner} attrapé"
+    "caught": "{runner} attrapé"
   }
 }

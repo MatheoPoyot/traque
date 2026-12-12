@@ -1,3 +1,4 @@
+import { Bell, Download, MapPin } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { APP } from '../config';
@@ -38,7 +39,7 @@ function LocationStep() {
         <p className="onboarding-ok">{t('onboarding.locationOk')}</p>
       ) : (
         <button className="btn btn-primary btn-block" onClick={ask} disabled={state === 'asking'}>
-          📍 {t('onboarding.locationButton')}
+          <MapPin aria-hidden size={22} /> {t('onboarding.locationButton')}
         </button>
       )}
       {state === 'denied' && <p className="alert alert-warn">{t('onboarding.locationDenied')}</p>}
@@ -56,7 +57,7 @@ function InstallStep() {
       <p>{t('onboarding.installText')}</p>
       {deferred && (
         <button className="btn btn-primary btn-block" onClick={() => void promptInstall()}>
-          📲 {t('onboarding.installButton')}
+          <Download aria-hidden size={22} /> {t('onboarding.installButton')}
         </button>
       )}
       {platform === 'ios' && <Steps prefix="onboarding.iosSteps" count={3} />}
@@ -85,7 +86,7 @@ function NotificationStep() {
             setBusy(false);
           }}
         >
-          🔔 {t('alerts.pushEnable')}
+          <Bell aria-hidden size={22} /> {t('alerts.pushEnable')}
         </button>
       )}
       {status === 'on' && <p className="onboarding-ok">{t('alerts.pushOn')}</p>}
@@ -106,11 +107,11 @@ function TipsStep() {
   );
 }
 
-const STEPS: { icon: string; title: string; body: () => ReactNode }[] = [
-  { icon: '📍', title: 'onboarding.locationTitle', body: () => <LocationStep /> },
-  { icon: '📲', title: 'onboarding.installTitle', body: () => <InstallStep /> },
-  { icon: '🔔', title: 'onboarding.notifTitle', body: () => <NotificationStep /> },
-  { icon: '🌙', title: 'onboarding.tipsTitle', body: () => <TipsStep /> },
+const STEPS: { title: string; body: () => ReactNode }[] = [
+  { title: 'onboarding.locationTitle', body: () => <LocationStep /> },
+  { title: 'onboarding.installTitle', body: () => <InstallStep /> },
+  { title: 'onboarding.notifTitle', body: () => <NotificationStep /> },
+  { title: 'onboarding.tipsTitle', body: () => <TipsStep /> },
 ];
 
 /** Premier lancement : position, installation, notifications, conseils. */
@@ -130,7 +131,6 @@ export function OnboardingScreen() {
   return (
     <main className="screen onboarding" data-testid="onboarding">
       <div className="row">
-        {index >= 0 && <span className="label">{t('onboarding.step', { n: index + 1, total: STEPS.length })}</span>}
         <span className="spacer" />
         {!last && (
           <button className="btn btn-ghost" style={{ minHeight: 40 }} onClick={finish}>
@@ -141,7 +141,6 @@ export function OnboardingScreen() {
 
       {step ? (
         <section className="onboarding-body stack" key={index}>
-          <div className="onboarding-icon">{step.icon}</div>
           <h1 className="screen-title">{t(step.title)}</h1>
           {step.body()}
         </section>

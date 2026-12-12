@@ -202,11 +202,11 @@ select {
   text-decoration: none;
   transition:
     transform 0.08s ease,
-    box-shadow 0.08s ease;
+    background-color 0.08s ease;
 }
 
 .btn:active:not(:disabled) {
-  transform: translateY(2px);
+  transform: scale(0.98);
 }
 
 .btn:disabled {
@@ -223,22 +223,20 @@ select {
   min-height: var(--tap);
   background: var(--red);
   color: #fff;
-  box-shadow: 0 4px 0 var(--red-press);
 }
 
 .btn-primary:active:not(:disabled) {
-  box-shadow: 0 2px 0 var(--red-press);
+  background: var(--red-press);
 }
 
 .btn-dark {
   min-height: var(--tap);
   background: var(--ink);
   color: #fff;
-  box-shadow: 0 4px 0 #000;
 }
 
 .btn-dark:active:not(:disabled) {
-  box-shadow: 0 2px 0 #000;
+  background: #000;
 }
 
 .btn-secondary {
@@ -270,7 +268,6 @@ select {
 .btn-ready {
   background: var(--green);
   color: #fff;
-  box-shadow: 0 4px 0 #0a6e3d;
 }
 
 /* --------------------------------------------------------------------------
@@ -337,20 +334,6 @@ select.input {
   overflow: hidden;
 }
 
-/* Cercles de « radar » très discrets derrière le nom */
-.home-hero::after {
-  content: '';
-  position: absolute;
-  right: -30vw;
-  bottom: -30vw;
-  width: 90vw;
-  height: 90vw;
-  max-width: 520px;
-  max-height: 520px;
-  border-radius: 50%;
-  background: repeating-radial-gradient(circle, transparent 0 34px, rgba(255, 255, 255, 0.12) 34px 37px);
-  pointer-events: none;
-}
 
 .profile-chip {
   align-self: flex-start;
@@ -431,11 +414,18 @@ select.input {
   border-top: 0;
 }
 
+.link-row {
+  gap: 14px;
+}
+
 .link-row::after {
-  content: '›';
+  content: '';
   margin-left: auto;
-  font-size: 1.5rem;
-  color: var(--ink-2);
+  width: 8px;
+  height: 8px;
+  border-top: 2px solid var(--ink-2);
+  border-right: 2px solid var(--ink-2);
+  transform: rotate(45deg);
 }
 
 .link-row:active {
@@ -534,13 +524,12 @@ select.input {
   line-height: 1.1;
 }
 
-/* Pastille d'équipe : un petit carré penché, comme un fanion */
+/* Pastille d'équipe */
 .team-dot {
   display: inline-block;
-  width: 16px;
-  height: 16px;
-  border-radius: 4px;
-  transform: skewX(-14deg);
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
   background: var(--tc);
   flex-shrink: 0;
 }
@@ -709,68 +698,39 @@ input[type='range']::-moz-range-thumb {
 }
 
 /* --------------------------------------------------------------------------
-   Dossard (code de la partie) — l'élément fort de l'appli
+   Code de la partie : l'élément fort de l'appli, des chiffres énormes
    -------------------------------------------------------------------------- */
 
 .bib {
-  --hole: radial-gradient(circle, var(--ground) 0 5px, transparent 6px);
-  position: relative;
   background: var(--paper);
-  border-radius: 12px;
-  overflow: hidden;
-  transform: rotate(-1deg);
-  box-shadow: 0 10px 24px -12px rgba(18, 20, 23, 0.35);
-}
-
-/* Les 4 trous des épingles de sûreté */
-.bib::before {
-  content: '';
-  position: absolute;
-  inset: 10px;
-  background:
-    var(--hole) top left / 14px 14px no-repeat,
-    var(--hole) top right / 14px 14px no-repeat,
-    var(--hole) bottom left / 14px 14px no-repeat,
-    var(--hole) bottom right / 14px 14px no-repeat;
-  pointer-events: none;
-  z-index: 1;
-}
-
-.bib-band {
-  display: flex;
-  justify-content: space-between;
-  padding: 8px 34px;
-  background: var(--red);
-  color: #fff;
-  font-weight: 800;
-  font-stretch: 118%;
-  font-size: 0.95rem;
+  border-radius: var(--radius-l);
 }
 
 .bib-body {
-  padding: 8px 20px 22px;
+  padding: 18px 18px 18px;
   display: flex;
   flex-direction: column;
   gap: 14px;
 }
 
+.bib-label {
+  font-size: 0.95rem;
+  font-weight: 650;
+  color: var(--ink-2);
+}
+
 .bib-code {
-  text-align: center;
-  font-size: clamp(2.8rem, 15.5vw, 4.6rem);
+  font-size: clamp(2.6rem, 13.5vw, 4.6rem);
+  white-space: nowrap;
   font-weight: 900;
-  line-height: 1;
-  letter-spacing: 0.02em;
-  padding-top: 8px;
+  line-height: 0.9;
+  letter-spacing: 0.01em;
 }
 
 .bib-actions {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: 1fr 1fr;
   gap: 10px;
-}
-
-.bib-actions .btn {
-  min-height: 54px;
 }
 
 .qr {
@@ -1094,8 +1054,7 @@ input[type='range']::-moz-range-thumb {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: 8px 14px;
-  border-left: 6px solid var(--tc, var(--ink));
+  padding: 8px 16px;
 }
 
 .hud-team {
@@ -1110,8 +1069,8 @@ input[type='range']::-moz-range-thumb {
 }
 
 .hud-team .team-dot {
-  width: 12px;
-  height: 12px;
+  width: 10px;
+  height: 10px;
 }
 
 .hud-phase {
@@ -1445,7 +1404,6 @@ input[type='range']::-moz-range-thumb {
   inset: 0;
   z-index: 900;
   background: var(--paper);
-  border-top: 14px solid var(--red);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1741,15 +1699,6 @@ input[type='range']::-moz-range-thumb {
   margin: 0;
 }
 
-.onboarding-icon {
-  width: 84px;
-  height: 84px;
-  border-radius: 24px;
-  background: var(--paper);
-  display: grid;
-  place-items: center;
-  font-size: 2.6rem;
-}
 
 .onboarding-ok {
   color: var(--green);
@@ -1782,4 +1731,10 @@ input[type='range']::-moz-range-thumb {
 .onboarding-dots span.on {
   background: var(--ink);
   width: 24px;
+}
+
+.btn svg,
+.link-row svg,
+.hud-chip svg {
+  flex-shrink: 0;
 }

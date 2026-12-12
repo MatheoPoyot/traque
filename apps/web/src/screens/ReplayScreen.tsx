@@ -1,3 +1,4 @@
+import { ChevronLeft, Pause, Play } from 'lucide-react';
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import L from 'leaflet';
@@ -90,7 +91,7 @@ export function ReplayScreen() {
       <main className="screen">
         <div className="screen-header">
           <button className="btn btn-icon" onClick={() => navigate(-1)} aria-label={t('common.back')}>
-            ←
+            <ChevronLeft aria-hidden size={26} strokeWidth={2.5} />
           </button>
           <h1 className="screen-title">{t('replay.title')}</h1>
         </div>
@@ -140,10 +141,10 @@ export function ReplayScreen() {
       <header className="hud">
         <div className="hud-bar">
           <button className="btn btn-ghost" style={{ minHeight: 48, borderRadius: 0 }} onClick={() => navigate(-1)} aria-label={t('common.back')}>
-            ←
+            <ChevronLeft aria-hidden size={26} strokeWidth={2.5} />
           </button>
           <span className="hud-role">
-            <span className="hud-team">🎬 {t('replay.title')}</span>
+            <span className="hud-team">{t('replay.title')}</span>
             <span className="hud-phase">{data.groupName}</span>
           </span>
           <span className="hud-time" data-testid="replay-time">
@@ -179,7 +180,8 @@ export function ReplayScreen() {
               setPlaying(!playing);
             }}
           >
-            {playing ? `⏸ ${t('replay.pause')}` : `▶ ${t('replay.play')}`}
+            {playing ? <Pause aria-hidden size={20} /> : <Play aria-hidden size={20} />}
+            {playing ? t('replay.pause') : t('replay.play')}
           </button>
           <div className="segmented" style={{ flex: 1 }} aria-label={t('replay.speed')}>
             {SPEEDS.map((s) => (
@@ -189,7 +191,7 @@ export function ReplayScreen() {
             ))}
           </div>
         </div>
-        <p className="muted small" style={{ margin: 0 }}>🔒 {t('replay.privacy')}</p>
+        <p className="muted small" style={{ margin: 0 }}>{t('replay.privacy')}</p>
       </div>
     </main>
   );

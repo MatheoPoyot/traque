@@ -1,3 +1,4 @@
+import { LocateFixed } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Circle, useMap, useMapEvents } from 'react-leaflet';
 import type { LatLng } from '@traque/shared';
@@ -68,7 +69,7 @@ export function ZonePicker({
           )}
         </BaseMap>
         <button type="button" className="map-fab" onClick={useMyPosition} disabled={locating} aria-label={t('settings.zoneUseMyPosition')}>
-          {locating ? '…' : '📍'}
+          {locating ? '…' : <LocateFixed aria-hidden size={22} />}
         </button>
       </div>
       <span className="small" style={{ color: center ? 'var(--muted)' : 'var(--warn)' }}>

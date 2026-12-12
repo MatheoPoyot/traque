@@ -1,3 +1,4 @@
+import { Bell } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { Team } from '@traque/shared';
 import { t } from '../i18n';
@@ -76,7 +77,7 @@ export function AlertSettings({ team }: { team: Team }) {
               setBusy(false);
             }}
           >
-            🔔 {t('alerts.pushEnable')}
+            <Bell aria-hidden size={22} strokeWidth={2.25} /> {t('alerts.pushEnable')}
           </button>
         )}
         {push === 'denied' && <p className="muted small" style={{ margin: 0 }}>{t('alerts.pushDenied')}</p>}
