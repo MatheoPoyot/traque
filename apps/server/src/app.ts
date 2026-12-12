@@ -7,6 +7,8 @@ export interface AppOptions {
   /** Origines autorisées pour Socket.IO (utile seulement en développement). */
   corsOrigins?: string[];
   logger?: boolean;
+  /** Horloge (remplaçable dans les tests pour simuler le temps qui passe). */
+  now?: () => number;
 }
 
 /** Construit le serveur HTTP (Fastify) + WebSocket (Socket.IO), sans le démarrer. */
@@ -22,7 +24,7 @@ export async function buildApp(opts: AppOptions = {}) {
     // Petits messages seulement (positions, chat). On limite la taille pour éviter les abus.
     maxHttpBufferSize: 200_000,
   });
-  registerSocket(io, games);
+  registerSocket(io, games, opts.now);
 
   app.addHook('onClose', async () => {
     await io.close();

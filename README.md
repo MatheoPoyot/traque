@@ -37,12 +37,15 @@ Pour tester depuis ton téléphone sur le même Wi-Fi, utilise l'adresse « Netw
 ```bash
 pnpm test         # tests automatiques (règles du jeu + serveur)
 pnpm typecheck    # vérification des types TypeScript
+pnpm e2e          # partie simulée à 4 joueurs dans de vrais navigateurs (faux GPS)
 ```
+
+Pour `pnpm e2e`, installe une fois le navigateur de test : `pnpm exec playwright install chromium`.
 
 ## Avancement
 
 - [x] 1. Lobby, codes de partie, connexion WebSocket
-- [ ] 2. Carte, partage de position, visibilité côté serveur
+- [x] 2. Carte, partage de position, visibilité côté serveur
 - [ ] 3. Minuteries : avance, pings, fin de manche
 - [ ] 4. Zone, hors zone, rétrécissement
 - [ ] 5. Prises, score, écran de fin

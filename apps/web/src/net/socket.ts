@@ -83,6 +83,9 @@ export function startConnection(): void {
     useGameStore.getState().setGame(state);
     setCurrentGame(state.code);
   });
+  socket.on('pos:live', ({ full, positions }) => {
+    useGameStore.getState().applyPositions(full, positions);
+  });
   socket.on('game:closed', () => {
     setCurrentGame(null);
     useGameStore.getState().setGame(null);

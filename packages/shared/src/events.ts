@@ -60,6 +60,28 @@ export interface PublicPlayer {
   isHost: boolean;
   connected: boolean;
   isBot: boolean;
+  /** `spectator` : joueur attrapé qui regarde la partie (voit tout le monde). */
+  status: PlayerStatus;
+  /**
+   * L'appli du joueur est passée en arrière-plan (écran verrouillé…) : sa position
+   * n'est plus mise à jour. `null` = information réservée à ses coéquipiers.
+   */
+  signalLost: boolean | null;
+}
+
+export type PlayerStatus = 'active' | 'spectator';
+
+/** Position d'un joueur, envoyée uniquement à ceux qui ont le droit de la voir. */
+export interface PositionView {
+  id: string;
+  lat: number;
+  lng: number;
+  /** Précision du GPS en mètres. */
+  accuracy: number;
+  /** Heure de la mesure (ms, heure du serveur). */
+  at: number;
+  /** Vrai si ce fuyard est visible par les chasseurs parce qu'il est sorti de la zone. */
+  exposed?: boolean;
 }
 
 /** État de la partie, calculé SPÉCIALEMENT pour le joueur qui le reçoit. */
@@ -91,6 +113,8 @@ export type ErrorCode =
   | 'teams_invalid'
   | 'players_not_ready'
   | 'zone_missing'
+  | 'not_playing'
+  | 'position_rejected'
   | 'rate_limited'
   | 'internal';
 
@@ -123,6 +147,14 @@ export const clientSchemas = {
   'lobby:updateSettings': z.object({ settings: gameSettingsSchema }),
   /** Hôte uniquement : lancer la partie. */
   'game:start': z.object({}),
+  /** Ma position GPS (au maximum une toutes les 3 s). */
+  'loc:update': z.object({
+    lat: z.number().min(-90).max(90),
+    lng: z.number().min(-180).max(180),
+    accuracy: z.number().min(0).max(100_000),
+  }),
+  /** L'appli passe en arrière-plan (`true`) ou revient au premier plan (`false`). */
+  'loc:background': z.object({ background: z.boolean() }),
 } as const;
 
 export type ClientEventName = keyof typeof clientSchemas;
@@ -140,6 +172,8 @@ export interface ClientAckData {
   'lobby:movePlayer': undefined;
   'lobby:updateSettings': undefined;
   'game:start': undefined;
+  'loc:update': undefined;
+  'loc:background': undefined;
 }
 
 // ---------------------------------------------------------------------------
@@ -153,6 +187,11 @@ export type ClientToServerEvents = {
 export interface ServerToClientEvents {
   /** Nouvel état de la partie (envoyé à chaque changement). */
   'game:state': (state: GameStateView) => void;
+  /**
+   * Positions que CE joueur a le droit de voir.
+   * `full: true` = liste complète (remplace tout) ; sinon mise à jour partielle.
+   */
+  'pos:live': (payload: { full: boolean; positions: PositionView[] }) => void;
   /** Le joueur a été retiré de la partie (ex. la partie a été supprimée). */
   'game:closed': (reason: 'host_left' | 'expired') => void;
 }

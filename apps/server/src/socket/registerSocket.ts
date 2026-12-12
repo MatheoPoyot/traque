@@ -12,6 +12,7 @@ import {
 import { GameError } from '../game/errors';
 import type { GameManager } from '../game/GameManager';
 import type { GameRoom, Player } from '../game/GameRoom';
+import { toPositionView } from '../game/visibility';
 
 /** Données gardées sur chaque connexion WebSocket. */
 interface SocketData {
@@ -42,6 +43,21 @@ export function registerSocket(io: TraqueServer, games: GameManager, now: () => 
     for (const p of room.players.values()) {
       if (p.isBot) continue;
       io.to(playerRoom(room.code, p.id)).emit('game:state', room.viewFor(p.id, now()));
+    }
+  };
+
+  /** Envoie à un joueur la liste complète des positions qu'il a le droit de voir. */
+  const sendFullPositions = (room: GameRoom, playerId: string) => {
+    if (!room.isRunning()) return;
+    io.to(playerRoom(room.code, playerId)).emit('pos:live', { full: true, positions: room.visiblePositionsFor(playerId) });
+  };
+
+  /** Envoie la nouvelle position de `mover` UNIQUEMENT aux joueurs autorisés à la voir. */
+  const sendPositionUpdate = (room: GameRoom, mover: Player) => {
+    const view = toPositionView(mover);
+    if (!view) return;
+    for (const viewer of room.viewersOf(mover.id)) {
+      io.to(playerRoom(room.code, viewer.id)).emit('pos:live', { full: false, positions: [view] });
     }
   };
 
@@ -169,6 +185,8 @@ export function registerSocket(io: TraqueServer, games: GameManager, now: () => 
       if (!room || !player) throw new GameError('game_not_found');
       attach(room, player);
       broadcastState(room);
+      // Après l'accusé de réception, on renvoie les positions visibles (reconnexion).
+      setImmediate(() => sendFullPositions(room, player.id));
       return room.viewFor(player.id, now());
     });
 
@@ -218,6 +236,24 @@ export function registerSocket(io: TraqueServer, games: GameManager, now: () => 
     on('game:start', () => {
       const { room, player } = requireGame();
       room.start(player.id, now());
+      broadcastState(room);
+      return undefined;
+    });
+
+    on('loc:update', (pos) => {
+      const { room, player } = requireGame();
+      const verdict = room.updateLocation(player.id, pos, now());
+      if (verdict === 'too_soon') throw new GameError('rate_limited');
+      if (verdict !== 'ok') throw new GameError('position_rejected');
+      sendPositionUpdate(room, player);
+      return undefined;
+    });
+
+    on('loc:background', ({ background }) => {
+      const { room, player } = requireGame();
+      if (player.signalLost === background) return undefined;
+      room.setBackground(player.id, background);
+      // Les coéquipiers voient « signal perdu » (filtré dans viewFor).
       broadcastState(room);
       return undefined;
     });

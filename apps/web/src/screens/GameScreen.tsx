@@ -1,41 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Navigate, useParams } from 'react-router';
-import type { GameStateView } from '@traque/shared';
 import { t } from '../i18n';
-import { formatCountdown } from '../lib/format';
 import { call } from '../net/socket';
-import { serverNow, useGameStore } from '../store/gameStore';
+import { useGameStore } from '../store/gameStore';
+import { InGameView } from './InGameView';
 import { LobbyView } from './LobbyView';
-
-/** Compte à rebours mis à jour plusieurs fois par seconde. */
-function useCountdown(endsAt: number | null): number {
-  const [left, setLeft] = useState(() => (endsAt ? endsAt - serverNow() : 0));
-  useEffect(() => {
-    if (!endsAt) return;
-    const id = setInterval(() => setLeft(endsAt - serverNow()), 250);
-    return () => clearInterval(id);
-  }, [endsAt]);
-  return left;
-}
-
-/** Écran provisoire de début de partie (la carte arrive à l'étape 2). */
-function StartedView({ game }: { game: GameStateView }) {
-  const me = game.players.find((p) => p.id === game.youId);
-  const left = useCountdown(game.phaseEndsAt);
-  return (
-    <main className="screen" style={{ justifyContent: 'center', textAlign: 'center' }}>
-      <h1 className="screen-title">
-        {game.phase === 'headstart'
-          ? me?.team === 'hunter'
-            ? t('game.headstartHunter')
-            : t('game.headstartRunner')
-          : t('game.started')}
-      </h1>
-      {game.phaseEndsAt && <div className="countdown">{formatCountdown(left)}</div>}
-      <p className="muted">{t('game.comingSoon')}</p>
-    </main>
-  );
-}
 
 /** Page /partie/:code : salle d'attente ou partie, selon la phase. */
 export function GameScreen() {
@@ -61,5 +30,5 @@ export function GameScreen() {
       </main>
     );
   }
-  return game.phase === 'lobby' ? <LobbyView game={game} /> : <StartedView game={game} />;
+  return game.phase === 'lobby' ? <LobbyView game={game} /> : <InGameView game={game} />;
 }

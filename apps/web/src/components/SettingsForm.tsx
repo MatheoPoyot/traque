@@ -1,7 +1,8 @@
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { LIMITS, type GameSettings } from '@traque/shared';
 import { t } from '../i18n';
 import { formatDistance, formatMinutes } from '../lib/format';
+import { ZonePicker } from '../map/ZonePicker';
 
 // ---------------------------------------------------------------------------
 // Petites briques de formulaire
@@ -61,28 +62,9 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 // ---------------------------------------------------------------------------
 
 export function SettingsForm({ value, onChange }: { value: GameSettings; onChange: (s: GameSettings) => void }) {
-  const [locating, setLocating] = useState(false);
-  const [locateError, setLocateError] = useState(false);
   const set = (patch: Partial<GameSettings>) => onChange({ ...value, ...patch });
   const setZone = (patch: Partial<GameSettings['zone']>) => set({ zone: { ...value.zone, ...patch } });
   const setShrink = (patch: Partial<GameSettings['shrink']>) => set({ shrink: { ...value.shrink, ...patch } });
-
-  // Provisoire : à l'étape 2, l'hôte placera la zone directement sur la carte.
-  const useMyPosition = () => {
-    setLocating(true);
-    setLocateError(false);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setLocating(false);
-        setZone({ center: { lat: pos.coords.latitude, lng: pos.coords.longitude } });
-      },
-      () => {
-        setLocating(false);
-        setLocateError(true);
-      },
-      { enableHighAccuracy: true, timeout: 15000 },
-    );
-  };
 
   const shrinkFinalMax = Math.min(LIMITS.shrinkFinalDiameterM.max, value.zone.diameterM - 50);
 
@@ -152,23 +134,8 @@ export function SettingsForm({ value, onChange }: { value: GameSettings; onChang
                 })
               }
             />
-            <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
-              <span className="stack" style={{ gap: 2 }}>
-                <span className="label">{t('settings.zoneCenter')}</span>
-                <span className="small" style={{ color: value.zone.center ? 'var(--ok)' : 'var(--warn)' }}>
-                  {value.zone.center
-                    ? t('settings.zoneCenterSet', {
-                        lat: value.zone.center.lat.toFixed(4),
-                        lng: value.zone.center.lng.toFixed(4),
-                      })
-                    : t('settings.zoneCenterMissing')}
-                </span>
-              </span>
-              <button type="button" className="btn btn-secondary" style={{ minHeight: 48, fontSize: '1rem' }} onClick={useMyPosition} disabled={locating}>
-                📍 {locating ? t('settings.zoneLocating') : t('settings.zoneUseMyPosition')}
-              </button>
-            </div>
-            {locateError && <p className="small" style={{ color: 'var(--warn)', margin: 0 }}>{t('settings.zoneLocateError')}</p>}
+            <span className="label">{t('settings.zoneCenter')}</span>
+            <ZonePicker center={value.zone.center} diameterM={value.zone.diameterM} onChange={(center) => setZone({ center })} />
 
             <Switch label={t('settings.shrinkEnabled')} checked={value.shrink.enabled} onChange={(enabled) => setShrink({ enabled })} />
             {value.shrink.enabled && (

@@ -1,5 +1,6 @@
 import { create } from 'zustand';
-import type { GameStateView, Profile } from '@traque/shared';
+import type { GameStateView, PositionView, Profile } from '@traque/shared';
+import type { LocationErrorKind, LocationFix } from '../location';
 import { loadProfile } from '../lib/device';
 
 export type ConnectionStatus = 'connecting' | 'online' | 'offline';
@@ -13,7 +14,15 @@ interface GameStore {
   game: GameStateView | null;
   /** Décalage entre l'horloge du serveur et celle du téléphone (ms). */
   clockOffset: number;
+  /** Positions que le serveur nous autorise à voir (id du joueur → position). */
+  positions: Record<string, PositionView>;
+  /** Ma position GPS locale (affichée tout de suite, même avant l'aller-retour serveur). */
+  myFix: LocationFix | null;
+  locationError: LocationErrorKind | null;
   setProfile: (p: Profile) => void;
+  applyPositions: (full: boolean, list: PositionView[]) => void;
+  setMyFix: (fix: LocationFix | null) => void;
+  setLocationError: (e: LocationErrorKind | null) => void;
   setConnection: (c: ConnectionStatus) => void;
   setSessionReady: (ready: boolean) => void;
   setGame: (g: GameStateView | null) => void;
@@ -25,11 +34,31 @@ export const useGameStore = create<GameStore>((set) => ({
   sessionReady: false,
   game: null,
   clockOffset: 0,
+  positions: {},
+  myFix: null,
+  locationError: null,
   setProfile: (profile) => set({ profile }),
+  applyPositions: (full, list) =>
+    set((s) => {
+      const next = full ? {} : { ...s.positions };
+      for (const p of list) next[p.id] = p;
+      return { positions: next };
+    }),
+  setMyFix: (myFix) => set({ myFix }),
+  setLocationError: (locationError) => set({ locationError }),
   setConnection: (connection) => set({ connection }),
   setSessionReady: (sessionReady) => set({ sessionReady }),
   setGame: (game) =>
-    set(game ? { game, clockOffset: game.serverNow - Date.now() } : { game: null }),
+    set((s) =>
+      game
+        ? {
+            game,
+            clockOffset: game.serverNow - Date.now(),
+            // Nouvelle partie : on oublie les positions de l'ancienne.
+            positions: s.game?.code === game.code ? s.positions : {},
+          }
+        : { game: null, positions: {} },
+    ),
 }));
 
 /** Heure actuelle « côté serveur », pour des comptes à rebours identiques sur tous les téléphones. */

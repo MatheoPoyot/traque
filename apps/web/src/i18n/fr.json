@@ -50,10 +50,9 @@
     "zoneEnabled": "Zone activée",
     "zoneDiameter": "Taille de la zone (diamètre)",
     "zoneCenter": "Centre de la zone",
-    "zoneCenterMissing": "Pas encore placé",
-    "zoneCenterSet": "Placé ({lat}, {lng})",
+    "zoneCenterMissing": "Touche la carte pour placer le centre de la zone.",
+    "zoneTapHint": "Touche la carte pour déplacer la zone.",
     "zoneUseMyPosition": "Centrer sur ma position",
-    "zoneLocating": "Localisation…",
     "zoneLocateError": "Impossible d'obtenir ta position. Autorise la localisation et réessaie.",
     "shrink": "Rétrécissement de la zone",
     "shrinkEnabled": "Zone qui rétrécit",
@@ -102,9 +101,23 @@
   },
   "game": {
     "headstartHunter": "Les fuyards se cachent…",
+    "headstartHunterSub": "Attends la fin du compte à rebours, la chasse commence juste après.",
     "headstartRunner": "Cours te cacher !",
-    "started": "La partie a commencé",
-    "comingSoon": "La carte arrive à l'étape 2."
+    "phaseHeadstart": "Avance des fuyards",
+    "phaseHunt": "Chasse",
+    "timeLeft": "Temps restant",
+    "youAre": "Tu es {team}",
+    "outOfZone": "Tu es hors zone ! Reviens vite.",
+    "recenter": "Me recentrer",
+    "signalLost": "signal perdu",
+    "ago": "il y a {time}",
+    "locationErrors": {
+      "denied": "Localisation refusée. Autorise-la dans les réglages du navigateur pour jouer.",
+      "unavailable": "Position introuvable. Va dehors ou active le GPS.",
+      "timeout": "Le GPS met du temps à répondre…",
+      "unsupported": "Ce navigateur ne permet pas la géolocalisation."
+    },
+    "waitingGps": "Recherche du GPS…"
   },
   "connection": {
     "offline": "Connexion perdue… reconnexion en cours",

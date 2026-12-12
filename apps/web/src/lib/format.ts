@@ -24,3 +24,12 @@ export function formatCountdown(ms: number): string {
   const mm = h ? String(m).padStart(2, '0') : String(m);
   return `${h ? `${h}:` : ''}${mm}:${String(s).padStart(2, '0')}`;
 }
+
+/** Âge lisible : « 12 s », « 3 min », « 1 h ». */
+export function formatAgo(ms: number): string {
+  const s = Math.max(0, Math.round(ms / 1000));
+  if (s < 60) return `${s}${NBSP}s`;
+  const m = Math.round(s / 60);
+  if (m < 60) return `${m}${NBSP}min`;
+  return `${Math.round(m / 60)}${NBSP}h`;
+}

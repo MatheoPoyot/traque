@@ -93,3 +93,20 @@ export function teamProblems(hunters: number, runners: number): TeamProblem[] {
   if (hunters > runners) problems.push('too_many_hunters');
   return problems;
 }
+
+// ---------------------------------------------------------------------------
+// Positions GPS : limites anti-triche et anti-erreurs
+// ---------------------------------------------------------------------------
+
+/** Une position au maximum toutes les 3 secondes par joueur. */
+export const LOCATION_MIN_INTERVAL_MS = 3000;
+/** Une position moins précise que 100 m est ignorée (GPS pas encore calé, intérieur…). */
+export const LOCATION_MAX_ACCURACY_M = 100;
+/**
+ * « Téléportation » : un déplacement de plus de 150 m à plus de 12 m/s (~43 km/h,
+ * plus vite qu'un sprinteur) est considéré comme une erreur GPS ou une triche.
+ */
+export const LOCATION_MAX_SPEED_MS = 12;
+export const LOCATION_TELEPORT_MIN_JUMP_M = 150;
+/** Pour le replay : on garde un point du trajet toutes les 10 secondes. */
+export const TRACK_SAMPLE_MS = 10_000;
