@@ -1278,3 +1278,118 @@ input[type='range']::-moz-range-thumb {
 .score-me {
   background: color-mix(in srgb, var(--tc) 12%, transparent);
 }
+
+/* ------------------------------------------------------------------------- */
+/* Radio d'équipe                                                            */
+/* ------------------------------------------------------------------------- */
+
+.radio-fab {
+  top: auto;
+  right: 16px;
+  bottom: calc(100px + var(--safe-bottom));
+  width: 60px;
+  height: 60px;
+  font-size: 1.7rem;
+  border: 3px solid var(--tc, var(--red));
+}
+
+.badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--red);
+  color: #fff;
+  font: 700 0.85rem/24px 'Barlow', sans-serif;
+  text-align: center;
+  box-shadow: 0 0 0 2px var(--bg);
+}
+
+.radio-sheet {
+  max-height: 85%;
+  border-top-color: var(--tc, var(--red));
+  gap: 10px;
+}
+
+.radio-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.radio-close {
+  margin-left: auto;
+  min-height: 40px;
+  min-width: 40px;
+  padding: 0;
+}
+
+.radio-list {
+  flex: 1;
+  min-height: 120px;
+  max-height: 34vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  background: var(--bg);
+  border-radius: 12px;
+}
+
+.radio-msg {
+  align-self: flex-start;
+  max-width: 85%;
+  padding: 6px 10px;
+  border-radius: 12px 12px 12px 4px;
+  background: var(--surface-2);
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+
+.radio-msg-mine {
+  align-self: flex-end;
+  border-radius: 12px 12px 4px 12px;
+  background: color-mix(in srgb, var(--tc, var(--red)) 25%, var(--surface-2));
+}
+
+.radio-from {
+  font-weight: 700;
+  font-size: 0.8rem;
+}
+
+.radio-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip-btn {
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: inherit;
+  font: 600 0.95rem 'Barlow', sans-serif;
+  padding: 8px 12px;
+  min-height: 42px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.chip-btn:active {
+  transform: scale(0.96);
+  background: var(--line);
+}
+
+.radio-form {
+  display: flex;
+  gap: 8px;
+}
+
+.radio-form .input {
+  flex: 1;
+  min-width: 0;
+}

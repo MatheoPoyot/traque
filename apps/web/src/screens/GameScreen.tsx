@@ -1,11 +1,19 @@
 import { useEffect, useState } from 'react';
 import { Navigate, useParams } from 'react-router';
+import type { GameStateView } from '@traque/shared';
+import { useGameAlerts } from '../hooks/useGameAlerts';
 import { t } from '../i18n';
 import { call } from '../net/socket';
 import { useGameStore } from '../store/gameStore';
 import { EndedView } from './EndedView';
 import { InGameView } from './InGameView';
 import { LobbyView } from './LobbyView';
+
+/** Composant invisible : vibrations / sons aux moments importants de la partie. */
+function GameAlerts({ game }: { game: GameStateView }) {
+  useGameAlerts(game);
+  return null;
+}
 
 /** Page /partie/:code : salle d'attente ou partie, selon la phase. */
 export function GameScreen() {
@@ -31,7 +39,16 @@ export function GameScreen() {
       </main>
     );
   }
-  if (game.phase === 'lobby') return <LobbyView game={game} />;
-  if (game.phase === 'ended') return <EndedView game={game} />;
-  return <InGameView game={game} />;
+  return (
+    <>
+      <GameAlerts game={game} />
+      {game.phase === 'lobby' ? (
+        <LobbyView game={game} />
+      ) : game.phase === 'ended' ? (
+        <EndedView game={game} />
+      ) : (
+        <InGameView game={game} />
+      )}
+    </>
+  );
 }

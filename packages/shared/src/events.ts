@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { CODE_ALPHABET, CODE_LENGTH, type Team, type TeamProblem } from './rules';
+import { ALL_QUICK_IDS, CHAT_MAX_LENGTH, type ChatMessage } from './chat';
 import type { Circle } from './geo';
 import { gameSettingsSchema, type GameSettings } from './settings';
 
@@ -247,6 +248,16 @@ export const clientSchemas = {
   'catch:cancel': z.object({ catchId: z.string().min(1).max(64) }),
   /** Hôte, en fin de manche : rejouer avec les mêmes paramètres. */
   'game:rematch': z.object({}),
+  /** Radio d'équipe : texte libre OU message rapide. */
+  'chat:send': z.union([
+    z.object({ text: z.string().trim().min(1).max(CHAT_MAX_LENGTH) }),
+    z.object({ quick: z.enum(ALL_QUICK_IDS) }),
+  ]),
+  /** Abonnement aux notifications Web Push de ce téléphone. */
+  'push:subscribe': z.object({
+    endpoint: z.url().max(2000),
+    keys: z.object({ p256dh: z.string().min(1).max(200), auth: z.string().min(1).max(100) }),
+  }),
 } as const;
 
 export type ClientEventName = keyof typeof clientSchemas;
@@ -270,6 +281,8 @@ export interface ClientAckData {
   'catch:respond': undefined;
   'catch:cancel': undefined;
   'game:rematch': undefined;
+  'chat:send': undefined;
+  'push:subscribe': undefined;
 }
 
 // ---------------------------------------------------------------------------
@@ -288,6 +301,10 @@ export interface ServerToClientEvents {
    * `full: true` = liste complète (remplace tout) ; sinon mise à jour partielle.
    */
   'pos:live': (payload: { full: boolean; positions: PositionView[] }) => void;
+  /** Message de la radio d'équipe (uniquement aux joueurs du même canal). */
+  'chat:message': (message: ChatMessage) => void;
+  /** Historique de mon canal (à la connexion, ou quand je change de canal). */
+  'chat:history': (messages: ChatMessage[]) => void;
   /** Événement ponctuel de la partie (prise, contestation…). */
   'game:event': (event: GameEvent) => void;
   /** Nouveau ping (chasseurs et spectateurs seulement). */

@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { GameStateView, PingSnapshot, PositionView, Profile } from '@traque/shared';
+import type { ChatMessage, GameStateView, PingSnapshot, PositionView, Profile } from '@traque/shared';
 import type { LocationErrorKind, LocationFix } from '../location';
 import { loadProfile } from '../lib/device';
 
@@ -22,6 +22,14 @@ interface GameStore {
   lastPing: PingSnapshot | null;
   setLastPing: (p: PingSnapshot) => void;
   locationError: LocationErrorKind | null;
+  /** Radio d'équipe : messages de MON canal (le serveur ne m'envoie que ceux-là). */
+  chat: ChatMessage[];
+  /** Nombre de messages radio non lus (panneau fermé). */
+  chatUnread: number;
+  chatOpen: boolean;
+  setChatHistory: (list: ChatMessage[]) => void;
+  addChatMessage: (m: ChatMessage, mine: boolean) => void;
+  setChatOpen: (open: boolean) => void;
   setProfile: (p: Profile) => void;
   applyPositions: (full: boolean, list: PositionView[]) => void;
   setMyFix: (fix: LocationFix | null) => void;
@@ -42,6 +50,16 @@ export const useGameStore = create<GameStore>((set) => ({
   lastPing: null,
   setLastPing: (lastPing) => set({ lastPing }),
   locationError: null,
+  chat: [],
+  chatUnread: 0,
+  chatOpen: false,
+  setChatHistory: (chat) => set({ chat, chatUnread: 0 }),
+  addChatMessage: (m, mine) =>
+    set((s) => ({
+      chat: [...s.chat.slice(-49), m],
+      chatUnread: s.chatOpen || mine ? 0 : s.chatUnread + 1,
+    })),
+  setChatOpen: (chatOpen) => set((s) => ({ chatOpen, chatUnread: chatOpen ? 0 : s.chatUnread })),
   setProfile: (profile) => set({ profile }),
   applyPositions: (full, list) =>
     set((s) => {
@@ -63,7 +81,7 @@ export const useGameStore = create<GameStore>((set) => ({
             positions: s.game?.code === game.code ? s.positions : {},
             lastPing: s.game?.code === game.code ? s.lastPing : null,
           }
-        : { game: null, positions: {}, lastPing: null },
+        : { game: null, positions: {}, lastPing: null, chat: [], chatUnread: 0 },
     ),
 }));
 

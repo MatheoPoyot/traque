@@ -9,6 +9,8 @@ import type {
 } from '@traque/shared';
 import { getCurrentGame, getDeviceId, setCurrentGame } from '../lib/device';
 import { toast } from '../components/toast';
+import { alertFor } from '../lib/alerts';
+import { resendPushSubscription } from '../lib/push';
 import { t } from '../i18n';
 import { useGameStore } from '../store/gameStore';
 
@@ -51,6 +53,8 @@ async function hello(): Promise<void> {
   const res = await call('session:hello', { deviceId: getDeviceId(), profile });
   if (!res.ok) return;
   setSessionReady(true);
+  // Le serveur garde les abonnements aux notifications en mémoire : on le lui redonne.
+  void resendPushSubscription();
 
   const code = getCurrentGame();
   if (code) {
@@ -101,6 +105,14 @@ export function startConnection(): void {
     } else {
       toast(t('catch.contested', { runner: name(event.runnerId), hunter: name(event.hunterId) }));
     }
+  });
+  // Radio d'équipe.
+  socket.on('chat:history', (list) => useGameStore.getState().setChatHistory(list));
+  socket.on('chat:message', (message) => {
+    const { game, chatOpen, addChatMessage } = useGameStore.getState();
+    const mine = message.fromId === game?.youId;
+    addChatMessage(message, mine);
+    if (!mine && !chatOpen) alertFor('radio', game?.players.find((p) => p.id === game.youId)?.team);
   });
   socket.on('ping:snapshot', (ping) => useGameStore.getState().setLastPing(ping));
   socket.on('game:closed', () => {

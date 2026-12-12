@@ -187,5 +187,51 @@
     "rate_limited": "Doucement ! Trop d'actions d'un coup.",
     "internal": "Erreur du serveur, réessaie.",
     "timeout": "Le serveur ne répond pas. Vérifie ta connexion."
+  },
+  "radio": {
+    "button": "Radio",
+    "title": "Radio {channel}",
+    "channels": {
+      "hunter": "des chasseurs",
+      "runner": "des fuyards",
+      "spectator": "des spectateurs"
+    },
+    "private": "Seule ton équipe entend ces messages.",
+    "empty": "Aucun message pour l'instant.",
+    "placeholder": "Écris un message…",
+    "send": "Envoyer",
+    "close": "Fermer",
+    "you": "Toi",
+    "quick": {
+      "see_him": "👀 Je le vois !",
+      "going_north": "⬆️ Je vais au nord",
+      "going_south": "⬇️ Je vais au sud",
+      "going_east": "➡️ Je vais à l'est",
+      "going_west": "⬅️ Je vais à l'ouest",
+      "need_help": "🆘 Besoin d'aide",
+      "coming": "🏃 J'arrive",
+      "searching_here": "🔍 Je fouille ici",
+      "hunter_spotted": "🚨 Chasseur repéré !",
+      "moving": "🏃 Je bouge",
+      "hidden": "🤫 Je suis caché",
+      "stay_hidden": "🙊 Restez cachés",
+      "all_clear": "✅ Voie libre"
+    }
+  },
+  "alerts": {
+    "title": "Alertes",
+    "vibrate": "Vibrations",
+    "vibrateHint": "Ping, zone, prise, fin de manche…",
+    "sound": "Son (chasseurs)",
+    "soundHint": "Les fuyards restent toujours silencieux.",
+    "push": "Notifications",
+    "pushHint": "Pour être prévenu même écran éteint ou appli fermée.",
+    "pushEnable": "Activer les notifications",
+    "pushOn": "Notifications activées ✓",
+    "pushDenied": "Notifications bloquées : autorise-les dans les réglages du navigateur.",
+    "pushUnsupported": "Ce navigateur ne gère pas les notifications.",
+    "pushNeedsInstall": "Sur iPhone : installe d'abord l'appli (Partager → « Sur l'écran d'accueil »), puis ouvre-la depuis l'icône.",
+    "shrinkSoon": "⭕ La zone rétrécit dans 30 secondes !",
+    "start": "🏁 La chasse commence !"
   }
 }

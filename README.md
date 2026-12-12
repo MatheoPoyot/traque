@@ -49,6 +49,24 @@ Les tests de bout en bout lancent leur propre serveur en **temps accéléré** (
 DEV_MINUTE_MS=2000 pnpm dev   # 1 minute de jeu = 2 secondes (jamais en production !)
 ```
 
+### Notifications (Web Push)
+
+Les notifications préviennent un joueur dont l'appli est fermée ou l'écran éteint
+(ping, zone qui rétrécit, prise à confirmer…). Elles ne contiennent **jamais** de position.
+
+- Elles ne marchent que sur la version « construite » (`pnpm build`) servie en HTTPS
+  (ou sur `localhost`), pas avec `pnpm dev`.
+- Sur iPhone, il faut iOS 16.4 ou plus récent **et** l'appli installée sur l'écran d'accueil.
+- Le serveur a besoin d'une paire de clés « VAPID ». Pour la créer (une seule fois) :
+
+  ```bash
+  pnpm --filter @traque/server exec web-push generate-vapid-keys
+  ```
+
+  Puis mets-les dans les variables `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` et
+  `VAPID_SUBJECT` (ex. `mailto:toi@exemple.fr`). Sans elles, le serveur crée des clés
+  temporaires (les abonnements sont alors perdus à chaque redémarrage).
+
 ## Avancement
 
 - [x] 1. Lobby, codes de partie, connexion WebSocket
@@ -56,7 +74,7 @@ DEV_MINUTE_MS=2000 pnpm dev   # 1 minute de jeu = 2 secondes (jamais en producti
 - [x] 3. Minuteries : avance, pings, fin de manche
 - [x] 4. Zone, hors zone, rétrécissement
 - [x] 5. Prises, score, écran de fin
-- [ ] 6. Radio d'équipe, alertes, Web Push
+- [x] 6. Radio d'équipe, alertes, Web Push
 - [ ] 7. PWA : installation, mode cachette, wake lock
 - [ ] 8. Démo contre des bots, tutoriel, classement, replay
 - [ ] 9. Déploiement sur le VPS

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { GameStateView } from '@traque/shared';
 import { CatchPanel, CatchPrompt } from '../components/CatchPanel';
+import { RadioPanel } from '../components/RadioPanel';
 import { ZoneAlert } from '../components/ZoneAlert';
 import { APP } from '../config';
 import { useCountdown } from '../hooks/useCountdown';
@@ -95,6 +96,9 @@ export function InGameView({ game }: { game: GameStateView }) {
       <button className="map-fab map-fab-bottom" onClick={() => setRecenter((n) => n + 1)} aria-label={t('game.recenter')}>
         ◎
       </button>
+
+      {/* Radio d'équipe (les chasseurs y ont accès même pendant l'attente). */}
+      {me && <RadioPanel game={game} me={me} />}
 
       {/* Chasseurs : annoncer une prise. Fuyard visé : confirmer ou contester. */}
       {team === 'hunter' && playing && !hunterWaiting && <CatchPanel game={game} />}

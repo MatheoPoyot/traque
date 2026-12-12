@@ -1,6 +1,7 @@
 import { useState, type CSSProperties } from 'react';
 import { useNavigate } from 'react-router';
 import type { GameStateView, PublicPlayer, Team } from '@traque/shared';
+import { AlertSettings } from '../components/AlertSettings';
 import { Avatar } from '../components/Avatar';
 import { InviteCard } from '../components/InviteCard';
 import { SettingsForm, settingsSummary } from '../components/SettingsForm';
@@ -123,6 +124,8 @@ export function LobbyView({ game }: { game: GameStateView }) {
           <p style={{ margin: 0 }}>{settingsSummary(game.settings)}</p>
         )}
       </section>
+
+      {me && <AlertSettings team={me.team} />}
 
       {isHost && problems.length > 0 && (
         <ul className="problems">

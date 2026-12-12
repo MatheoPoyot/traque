@@ -9,6 +9,11 @@ import {
   type GameSettings,
   type GameStateView,
   CATCH_CONFIRM_MIN,
+  CHAT_HISTORY,
+  CHAT_MIN_INTERVAL_MS,
+  QUICK_MESSAGES,
+  type ChatChannel,
+  type ChatMessage,
   CATCH_RETRY_COOLDOWN_MIN,
   LOCATION_MIN_INTERVAL_MS,
   computeScores,
@@ -41,7 +46,19 @@ export type TickEvent =
   | 'zone' // la zone vient de rétrécir
   | 'visibility' // un fuyard devient (ou n'est plus) visible par les chasseurs
   | 'caught' // un fuyard a été attrapé
+  | 'shrink_soon' // la zone va rétrécir dans 30 s
   | 'status'; // changement à afficher (ex. un joueur sort de la zone)
+
+/**
+ * Notification à envoyer (Web Push) : le serveur ne l'envoie qu'aux joueurs dont
+ * l'appli est fermée ou en arrière-plan (les autres la voient déjà à l'écran).
+ */
+export interface PushNotice {
+  to: string[];
+  kind: 'hunt_start' | 'ping' | 'shrink_soon' | 'out_of_zone' | 'exposed' | 'caught' | 'catch_claim' | 'ended';
+  /** Noms à insérer dans le texte (ex. qui a été attrapé). */
+  vars?: Record<string, string>;
+}
 
 /** Trace d'une prise (pour le score et l'historique, étape 5). */
 export interface CatchRecord {
@@ -119,6 +136,13 @@ export class GameRoom {
    * La couche réseau les récupère avec `drainFeed()` après chaque action.
    */
   private feed: GameEvent[] = [];
+  /** Notifications Web Push à envoyer (récupérées par la couche réseau). */
+  private pushQueue: PushNotice[] = [];
+  /** Radio d'équipe : derniers messages de chaque canal. */
+  private readonly chat = new Map<ChatChannel, ChatMessage[]>();
+  private readonly lastChatAt = new Map<string, number>();
+  /** Heure du rétrécissement déjà annoncé (pour ne prévenir qu'une fois). */
+  private shrinkWarnedFor: number | null = null;
   /** Dernière activité (sert au ménage des parties abandonnées). */
   lastActivityAt: number;
 
@@ -310,6 +334,7 @@ export class GameRoom {
         this.shrinkStep = 0;
         this.planNextZone();
       }
+      this.notify(this.humanIds(), 'hunt_start');
       events.push('phase');
     }
 
@@ -321,6 +346,14 @@ export class GameRoom {
       this.shrinkStep++;
       this.planNextZone();
       events.push('zone');
+    }
+
+    // 2 bis. Préavis : la zone va rétrécir dans 30 s (une seule fois par palier).
+    const warnMs = OUT_OF_ZONE_EXPOSE_MIN * this.minuteMs;
+    if (this.nextShrinkAt !== null && now >= this.nextShrinkAt - warnMs && this.shrinkWarnedFor !== this.nextShrinkAt) {
+      this.shrinkWarnedFor = this.nextShrinkAt;
+      this.notify(this.humanIds(), 'shrink_soon');
+      events.push('shrink_soon');
     }
 
     // 3. Fuyards hors zone.
@@ -344,6 +377,7 @@ export class GameRoom {
     // 4. Pings.
     if (this.nextPingAt !== null && now >= this.nextPingAt && this.nextPingAt < this.phaseEndsAt) {
       this.takePing(now);
+      this.notify(this.humanIds(), 'ping');
       const interval = this.settings.pingIntervalMin! * this.minuteMs;
       // Si le serveur a pris du retard (ex. redémarrage), on ne rattrape pas les pings
       // manqués : on passe directement au prochain créneau dans le futur.
@@ -407,6 +441,7 @@ export class GameRoom {
       }
       if (p.outOfZoneSince === null) {
         p.outOfZoneSince = now;
+        this.notify([p.id], 'out_of_zone');
         events.push('status');
       }
       const outFor = now - p.outOfZoneSince;
@@ -415,6 +450,7 @@ export class GameRoom {
         events.push('caught', 'visibility');
       } else if (outFor >= exposeMs && !p.exposed) {
         p.exposed = true;
+        this.notify([p.id], 'exposed');
         events.push('visibility');
       }
     }
@@ -427,6 +463,7 @@ export class GameRoom {
     runner.outOfZoneSince = null;
     this.catches.push({ runnerId: runner.id, by, at: now });
     this.feed.push({ kind: 'caught', runnerId: runner.id, by, at: now });
+    this.notify(this.humanIds(), 'caught', { runner: runner.profile.name });
     // Ses autres prises en attente n'ont plus lieu d'être.
     for (const c of this.pendingCatches.values()) if (c.targetId === runner.id) this.pendingCatches.delete(c.id);
     if (this.settings.caughtMode === 'hunter') runner.team = 'hunter';
@@ -456,6 +493,7 @@ export class GameRoom {
     this.nextZone = null;
     this.nextShrinkAt = null;
     this.pendingCatches.clear();
+    this.notify(this.humanIds(), 'ended');
     const huntStartedAt = this.huntStartedAt ?? at;
     this.result = {
       winner,
@@ -500,6 +538,8 @@ export class GameRoom {
       expiresAt: now + CATCH_CONFIRM_MIN * this.minuteMs,
     };
     this.pendingCatches.set(pending.id, pending);
+    // Le fuyard DOIT répondre : notification même si son appli est fermée.
+    this.notify([targetId], 'catch_claim', { hunter: hunter.profile.name });
     return pending;
   }
 
@@ -521,6 +561,62 @@ export class GameRoom {
     const pending = this.pendingCatches.get(catchId);
     if (!pending || pending.hunterId !== hunterId) throw new GameError('invalid_target');
     this.pendingCatches.delete(catchId);
+  }
+
+  // -------------------------------------------------------------------------
+  // Radio d'équipe
+  // -------------------------------------------------------------------------
+
+  /** Canal d'un joueur : son équipe, ou « spectateur » s'il a été attrapé. */
+  channelOf(p: Player): ChatChannel {
+    return p.status === 'spectator' ? 'spectator' : p.team;
+  }
+
+  /** Envoie un message sur le canal du joueur. Renvoie le message (à diffuser au canal). */
+  sendChat(playerId: string, content: { text: string } | { quick: string }, now: number): ChatMessage {
+    const p = this.getPlayer(playerId);
+    const last = this.lastChatAt.get(playerId);
+    if (last !== undefined && now - last < CHAT_MIN_INTERVAL_MS) throw new GameError('rate_limited');
+    const channel = this.channelOf(p);
+    // Les messages rapides d'une équipe ne peuvent pas être envoyés par l'autre équipe.
+    if ('quick' in content && channel !== 'spectator' && !(QUICK_MESSAGES[channel] as readonly string[]).includes(content.quick)) {
+      throw new GameError('not_allowed');
+    }
+    this.lastChatAt.set(playerId, now);
+    const message: ChatMessage = { id: randomUUID().slice(0, 8), fromId: p.id, channel, ...content, at: now };
+    const list = this.chat.get(channel) ?? [];
+    list.push(message);
+    if (list.length > CHAT_HISTORY) list.shift();
+    this.chat.set(channel, list);
+    return message;
+  }
+
+  chatHistory(channel: ChatChannel): ChatMessage[] {
+    return [...(this.chat.get(channel) ?? [])];
+  }
+
+  /** Joueurs (humains) d'un canal : seuls destinataires d'un message. */
+  membersOf(channel: ChatChannel): Player[] {
+    return [...this.players.values()].filter((p) => !p.isBot && this.channelOf(p) === channel);
+  }
+
+  // -------------------------------------------------------------------------
+  // Notifications Web Push
+  // -------------------------------------------------------------------------
+
+  private humanIds(): string[] {
+    return [...this.players.values()].filter((p) => !p.isBot).map((p) => p.id);
+  }
+
+  private notify(to: string[], kind: PushNotice['kind'], vars?: Record<string, string>): void {
+    if (to.length) this.pushQueue.push({ to, kind, vars });
+  }
+
+  /** Récupère (et vide) les notifications à envoyer. */
+  drainPush(): PushNotice[] {
+    const out = this.pushQueue;
+    this.pushQueue = [];
+    return out;
   }
 
   /** Récupère (et vide) la liste des événements à annoncer. */
@@ -575,6 +671,9 @@ export class GameRoom {
     this.contested.length = 0;
     this.pendingCatches.clear();
     this.feed = [];
+    this.pushQueue = [];
+    this.chat.clear();
+    this.shrinkWarnedFor = null;
     this.syncHostReady();
   }
 

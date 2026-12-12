@@ -13,6 +13,11 @@ import { startConnection } from './net/socket';
 
 startConnection();
 
+// Service worker (uniquement sur la version « construite » : cache + notifications).
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  void navigator.serviceWorker.register('/sw.js', { type: 'module' });
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />

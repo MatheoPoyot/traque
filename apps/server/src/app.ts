@@ -1,6 +1,7 @@
 import Fastify from 'fastify';
 import { Server } from 'socket.io';
 import { GameManager } from './game/GameManager';
+import { PushService } from './push/PushService';
 import { registerSocket, type TraqueServer } from './socket/registerSocket';
 
 export interface AppOptions {
@@ -13,6 +14,9 @@ export interface AppOptions {
   minuteMs?: number;
   /** Faux = pas de tic automatique (les tests appellent `tick()` eux-mêmes). */
   autoTick?: boolean;
+  /** Service de notifications Web Push (absent = pas de notifications). */
+  push?: PushService;
+  appName?: string;
 }
 
 /** Construit le serveur HTTP (Fastify) + WebSocket (Socket.IO), sans le démarrer. */
@@ -22,13 +26,19 @@ export async function buildApp(opts: AppOptions = {}) {
 
   app.get('/api/health', async () => ({ ok: true, games: games.size }));
 
+  // Clé publique VAPID : le navigateur en a besoin pour s'abonner aux notifications.
+  app.get('/api/push/key', async (_req, reply) => {
+    if (!opts.push) return reply.code(404).send({ error: 'push_disabled' });
+    return { publicKey: opts.push.vapid.publicKey };
+  });
+
   const io: TraqueServer = new Server(app.server, {
     path: '/socket.io',
     cors: opts.corsOrigins ? { origin: opts.corsOrigins } : undefined,
     // Petits messages seulement (positions, chat). On limite la taille pour éviter les abus.
     maxHttpBufferSize: 200_000,
   });
-  const { tick } = registerSocket(io, games, opts.now);
+  const { tick } = registerSocket(io, games, { now: opts.now, push: opts.push, appName: opts.appName });
 
   // Le « tic » : toutes les secondes, le serveur fait avancer les parties en cours.
   const ticker = opts.autoTick === false ? null : setInterval(tick, 1000);

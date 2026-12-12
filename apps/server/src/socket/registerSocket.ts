@@ -13,6 +13,8 @@ import { GameError } from '../game/errors';
 import type { GameManager } from '../game/GameManager';
 import type { GameRoom, Player } from '../game/GameRoom';
 import { receivesPings, toPositionView } from '../game/visibility';
+import { pushText } from '../push/messages';
+import type { PushService } from '../push/PushService';
 
 /** Données gardées sur chaque connexion WebSocket. */
 interface SocketData {
@@ -36,11 +38,42 @@ const MAX_EVENTS_PER_SECOND = 20;
  */
 export const playerRoom = (code: string, playerId: string) => `p:${code}:${playerId}`;
 
-export function registerSocket(
-  io: TraqueServer,
-  games: GameManager,
-  now: () => number = Date.now,
-): { tick: () => void } {
+export interface SocketOptions {
+  now?: () => number;
+  push?: PushService;
+  appName?: string;
+}
+
+export function registerSocket(io: TraqueServer, games: GameManager, opts: SocketOptions = {}): { tick: () => void } {
+  const now = opts.now ?? Date.now;
+  const appName = opts.appName ?? 'TRAQUE';
+
+  /**
+   * Envoie les notifications Web Push en attente. Seuls les joueurs ABSENTS
+   * (appli fermée, écran verrouillé, plus de connexion) les reçoivent :
+   * les autres voient déjà l'alerte dans l'appli.
+   */
+  const flushPush = (room: GameRoom) => {
+    const notices = room.drainPush();
+    if (!opts.push) return;
+    // Au plus UNE notification par joueur et par envoi (ex. début de chasse + premier ping
+    // arrivent à la même seconde : on ne garde que la première, plus importante).
+    const done = new Set<string>();
+    for (const notice of notices) {
+      for (const id of notice.to) {
+        const p = room.players.get(id);
+        if (!p || p.isBot || p.left || done.has(id)) continue;
+        done.add(id);
+        if (p.connected && !p.signalLost) continue;
+        opts.push.send([p.deviceId], pushText(notice, p.team, room.code, appName));
+      }
+    }
+  };
+
+  /** Envoie à un joueur l'historique de SON canal de radio (équipe ou spectateurs). */
+  const sendChatHistory = (room: GameRoom, player: Player) => {
+    io.to(playerRoom(room.code, player.id)).emit('chat:history', room.chatHistory(room.channelOf(player)));
+  };
   /** Envoie à chaque joueur connecté SA vue de la partie, puis les événements ponctuels. */
   const broadcastState = (room: GameRoom) => {
     room.lastActivityAt = now();
@@ -57,6 +90,7 @@ export function registerSocket(
         if (audience) io.to(playerRoom(room.code, p.id)).emit('game:event', event);
       }
     }
+    flushPush(room);
   };
 
   /** Envoie à un joueur la liste complète des positions qu'il a le droit de voir (+ le dernier ping). */
@@ -77,6 +111,8 @@ export function registerSocket(
     // (ex. un fuyard exposé apparaît chez les chasseurs, puis disparaît s'il revient dans la zone).
     if (events.includes('phase') || events.includes('visibility') || events.includes('caught')) {
       for (const p of room.players.values()) if (!p.isBot) sendFullPositions(room, p.id);
+      // Un fuyard attrapé change de canal radio (spectateurs, ou chasseurs) : on lui renvoie l'historique.
+      if (events.includes('caught')) for (const p of room.players.values()) if (!p.isBot) sendChatHistory(room, p);
     } else if (events.includes('ping') && room.lastPing) {
       // Le ping (positions des fuyards) part UNIQUEMENT vers les chasseurs et spectateurs.
       for (const p of room.players.values()) {
@@ -202,6 +238,7 @@ export function registerSocket(
       const player = room.addPlayer(deviceId, profile, team);
       attach(room, player);
       broadcastState(room);
+      sendChatHistory(room, player);
       return room.viewFor(player.id, now());
     });
 
@@ -213,6 +250,7 @@ export function registerSocket(
       const player = room.addPlayer(deviceId, profile, team);
       attach(room, player);
       broadcastState(room);
+      sendChatHistory(room, player);
       return room.viewFor(player.id, now());
     });
 
@@ -224,7 +262,10 @@ export function registerSocket(
       attach(room, player);
       broadcastState(room);
       // Après l'accusé de réception, on renvoie les positions visibles (reconnexion).
-      setImmediate(() => sendFullPositions(room, player.id));
+      setImmediate(() => {
+        sendFullPositions(room, player.id);
+        sendChatHistory(room, player);
+      });
       return room.viewFor(player.id, now());
     });
 
@@ -296,7 +337,11 @@ export function registerSocket(
     const afterCatch = (room: GameRoom, caught: boolean) => {
       broadcastState(room);
       if (!caught) return;
-      for (const p of room.players.values()) if (!p.isBot) sendFullPositions(room, p.id);
+      for (const p of room.players.values()) {
+        if (p.isBot) continue;
+        sendFullPositions(room, p.id);
+        sendChatHistory(room, p);
+      }
       tickRoom(room); // vérifie la victoire (plus aucun fuyard ?)
     };
 
@@ -325,6 +370,7 @@ export function registerSocket(
       const { room, player } = requireGame();
       room.rematch(player.id);
       broadcastState(room);
+      for (const p of room.players.values()) if (!p.isBot) sendChatHistory(room, p); // radio remise à zéro
       return undefined;
     });
 
@@ -334,6 +380,23 @@ export function registerSocket(
       room.setBackground(player.id, background);
       // Les coéquipiers voient « signal perdu » (filtré dans viewFor).
       broadcastState(room);
+      return undefined;
+    });
+
+    on('chat:send', (content) => {
+      const { room, player } = requireGame();
+      const message = room.sendChat(player.id, content, now());
+      // Le message part UNIQUEMENT aux membres du même canal (jamais à l'équipe adverse).
+      for (const member of room.membersOf(message.channel)) {
+        io.to(playerRoom(room.code, member.id)).emit('chat:message', message);
+      }
+      return undefined;
+    });
+
+    on('push:subscribe', (subscription) => {
+      const { deviceId } = requireSession();
+      if (!opts.push) throw new GameError('not_allowed');
+      opts.push.subscribe(deviceId, subscription);
       return undefined;
     });
 

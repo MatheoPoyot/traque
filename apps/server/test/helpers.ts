@@ -12,7 +12,7 @@ import {
   type PositionView,
   type ServerToClientEvents,
 } from '@traque/shared';
-import { buildApp } from '../src/app';
+import { buildApp, type AppOptions } from '../src/app';
 
 export type TestClient = Socket<ServerToClientEvents, ClientToServerEvents> & {
   /** Envoie un événement et attend la réponse du serveur. */
@@ -27,7 +27,7 @@ export type TestClient = Socket<ServerToClientEvents, ClientToServerEvents> & {
 };
 
 /** Démarre un serveur sur un port libre et fournit une fonction pour créer des clients. */
-export async function startTestServer() {
+export async function startTestServer(extra: Pick<AppOptions, 'push'> = {}) {
   // Fausse horloge : `clock.advance(5000)` fait « passer » 5 secondes instantanément.
   const clock = {
     t: Date.now(),
@@ -35,7 +35,7 @@ export async function startTestServer() {
       this.t += ms;
     },
   };
-  const built = await buildApp({ now: () => clock.t, autoTick: false });
+  const built = await buildApp({ now: () => clock.t, autoTick: false, ...extra });
   await built.app.listen({ port: 0, host: '127.0.0.1' });
   const port = (built.app.server.address() as AddressInfo).port;
   const clients: TestClient[] = [];

@@ -20,4 +20,6 @@ export const config = {
    * Ex. DEV_MINUTE_MS=2000 → une partie de 5 min dure 10 secondes. Ne pas utiliser en production.
    */
   minuteMs: int('DEV_MINUTE_MS', 60_000),
+  /** Nom de l'appli affiché dans les notifications. */
+  appName: process.env.APP_NAME ?? 'TRAQUE',
 };

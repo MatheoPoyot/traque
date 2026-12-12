@@ -1,7 +1,17 @@
 import { buildApp } from './app';
 import { config } from './config';
+import { PushService } from './push/PushService';
 
-const { app, games } = await buildApp({ logger: true, corsOrigins: [config.publicUrl], minuteMs: config.minuteMs });
+const warnings: string[] = [];
+const push = PushService.fromEnv(process.env, (msg) => warnings.push(msg));
+const { app, games } = await buildApp({
+  logger: true,
+  corsOrigins: [config.publicUrl],
+  minuteMs: config.minuteMs,
+  push,
+  appName: config.appName,
+});
+for (const w of warnings) app.log.warn(w);
 if (config.minuteMs !== 60_000) app.log.warn(`⚠️ Temps accéléré : 1 minute de jeu = ${config.minuteMs} ms`);
 
 // Ménage régulier des parties abandonnées (toutes les 10 minutes).
