@@ -15,6 +15,7 @@ const mk = (id: string, team: Player['team'], extra: Partial<Player> = {}): Play
   status: 'active',
   signalLost: false,
   exposed: false,
+  outOfZoneSince: null,
   track: [],
   ...extra,
 });

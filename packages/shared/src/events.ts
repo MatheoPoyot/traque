@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { CODE_ALPHABET, CODE_LENGTH, type Team, type TeamProblem } from './rules';
+import type { Circle } from './geo';
 import { gameSettingsSchema, type GameSettings } from './settings';
 
 // ===========================================================================
@@ -67,6 +68,11 @@ export interface PublicPlayer {
    * n'est plus mise à jour. `null` = information réservée à ses coéquipiers.
    */
   signalLost: boolean | null;
+  /**
+   * Depuis quand ce joueur est hors zone (ms, heure du serveur), `null` s'il est dans
+   * la zone… ou si l'information est réservée à ses coéquipiers.
+   */
+  outOfZoneSince: number | null;
 }
 
 export type PlayerStatus = 'active' | 'spectator';
@@ -108,6 +114,14 @@ export interface GameStateView {
   minuteMs: number;
   /** Résultat, une fois la manche terminée. */
   result: GameResult | null;
+  /** Zone ACTUELLE (peut avoir rétréci) ; `null` si la zone est désactivée. */
+  zone: Circle | null;
+  /** Prochaine zone (affichée en pointillés) et heure du rétrécissement. */
+  nextZone: Circle | null;
+  nextShrinkAt: number | null;
+  /** Délais hors zone avant d'être visible / attrapé (ms). */
+  outOfZoneExposeMs: number;
+  outOfZoneCatchMs: number;
 }
 
 export interface GameResult {

@@ -66,3 +66,28 @@ describe('paramètres', () => {
     expect(gameSettingsSchema.safeParse(s).success).toBe(false);
   });
 });
+
+import { circlePolygon, destinationPoint, distanceMeters, isInsideCircle, shrinkDiameter, shrinkOffsets } from '../src';
+
+describe('géométrie et rétrécissement', () => {
+  const c = { lat: 48.8566, lng: 2.3522 };
+  it('distance et point dans le cercle', () => {
+    const p = destinationPoint(c, 300, 90);
+    expect(distanceMeters(c, p)).toBeCloseTo(300, 0);
+    expect(isInsideCircle(p, c, 840)).toBe(true); // rayon 420 m
+    expect(isInsideCircle(destinationPoint(c, 450, 0), c, 840)).toBe(false);
+  });
+  it('polygone du cercle', () => {
+    const ring = circlePolygon(c, 1000, 32);
+    expect(ring.length).toBe(33); // fermé : le premier point est répété
+    for (const p of ring) expect(distanceMeters(c, p)).toBeCloseTo(500, -1);
+  });
+  it('heures des paliers', () => {
+    expect(shrinkOffsets(45, 10, 1)).toEqual([10, 20, 30, 40]);
+    expect(shrinkOffsets(40, 10, 1)).toEqual([10, 20, 30]);
+    expect(shrinkOffsets(10, 15, 1)).toEqual([]);
+  });
+  it('diamètres des paliers', () => {
+    expect([1, 2, 3, 4].map((k) => shrinkDiameter(840, 300, k, 4))).toEqual([705, 570, 435, 300]);
+  });
+});

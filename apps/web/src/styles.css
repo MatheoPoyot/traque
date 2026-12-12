@@ -1135,3 +1135,13 @@ input[type='range']::-moz-range-thumb {
   text-transform: uppercase;
   margin: 8px 0 0;
 }
+
+.alert-strong {
+  font-size: 1.15rem;
+  box-shadow: 0 0 0 3px #fff;
+}
+
+.pin-tooltip-danger {
+  background: var(--red) !important;
+  color: #fff !important;
+}

@@ -110,3 +110,29 @@ export const LOCATION_MAX_SPEED_MS = 12;
 export const LOCATION_TELEPORT_MIN_JUMP_M = 150;
 /** Pour le replay : on garde un point du trajet toutes les 10 secondes. */
 export const TRACK_SAMPLE_MS = 10_000;
+
+// ---------------------------------------------------------------------------
+// Hors zone (en « minutes de jeu », pour suivre le temps accéléré des tests)
+// ---------------------------------------------------------------------------
+
+/** Un fuyard hors zone depuis 30 s devient visible en direct par les chasseurs. */
+export const OUT_OF_ZONE_EXPOSE_MIN = 0.5;
+/** Un fuyard hors zone depuis 2 min est attrapé automatiquement. */
+export const OUT_OF_ZONE_CATCH_MIN = 2;
+
+/**
+ * Heures des rétrécissements de zone (en ms depuis le début de la chasse).
+ * Un palier toutes les `intervalMin`, en s'arrêtant AVANT la fin de la manche.
+ * Ex. : 45 min, un palier toutes les 10 min → à 10, 20, 30 et 40 min.
+ */
+export function shrinkOffsets(durationMin: number, intervalMin: number, minuteMs = 60_000): number[] {
+  const out: number[] = [];
+  for (let t = intervalMin; t < durationMin; t += intervalMin) out.push(t * minuteMs);
+  return out;
+}
+
+/** Diamètre après le palier n°`step` (1 = premier), en réduisant d'autant à chaque palier. */
+export function shrinkDiameter(startM: number, finalM: number, step: number, totalSteps: number): number {
+  if (totalSteps <= 0) return startM;
+  return Math.round(startM - ((startM - finalM) * step) / totalSteps);
+}

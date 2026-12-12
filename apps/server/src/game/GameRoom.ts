@@ -9,6 +9,13 @@ import {
   type GameSettings,
   type GameStateView,
   LOCATION_MIN_INTERVAL_MS,
+  OUT_OF_ZONE_CATCH_MIN,
+  OUT_OF_ZONE_EXPOSE_MIN,
+  destinationPoint,
+  isInsideCircle,
+  shrinkDiameter,
+  shrinkOffsets,
+  type Circle,
   TRACK_SAMPLE_MS,
   type PlayerStatus,
   type PositionView,
@@ -22,7 +29,22 @@ import { INTERVAL_TOLERANCE_MS, checkFix, type Fix, type FixVerdict } from './lo
 import { canSeeLive, canSeeSignal, toPositionView } from './visibility';
 
 /** Ce qui peut se passer lors d'un « tic » de l'horloge du serveur. */
-export type TickEvent = 'phase' | 'ping' | 'ended';
+export type TickEvent =
+  | 'phase' // changement de phase (avance → chasse → fin)
+  | 'ping' // nouveau ping
+  | 'ended' // fin de manche
+  | 'zone' // la zone vient de rétrécir
+  | 'visibility' // un fuyard devient (ou n'est plus) visible par les chasseurs
+  | 'caught' // un fuyard a été attrapé
+  | 'status'; // changement à afficher (ex. un joueur sort de la zone)
+
+/** Trace d'une prise (pour le score et l'historique, étape 5). */
+export interface CatchRecord {
+  runnerId: string;
+  /** Identifiant du chasseur, ou `zone` si attrapé pour être resté hors zone. */
+  by: string | 'zone';
+  at: number;
+}
 
 /** Joueur tel que le SERVEUR le connaît (contient des données privées). */
 export interface Player {
@@ -45,6 +67,8 @@ export interface Player {
   exposed: boolean;
   /** Trajet échantillonné (un point toutes les 10 s) pour le replay. */
   track: { lat: number; lng: number; at: number }[];
+  /** Depuis quand ce fuyard est hors zone (ms), `null` s'il est dans la zone. */
+  outOfZoneSince: number | null;
   /** Dernière position reçue, même refusée (sert seulement au calcul de l'intervalle de 3 s). */
   lastAttemptAt?: number;
 }
@@ -66,6 +90,15 @@ export class GameRoom {
   /** Dernier ping pris (positions des fuyards à cet instant). */
   lastPing: PingSnapshot | null = null;
   result: GameResult | null = null;
+  /** Zone actuelle (`null` si la zone est désactivée). */
+  zone: Circle | null = null;
+  /** Prochaine zone, annoncée à l'avance, et heure du rétrécissement. */
+  nextZone: Circle | null = null;
+  nextShrinkAt: number | null = null;
+  /** Heures prévues de tous les rétrécissements, et nombre déjà effectués. */
+  private shrinkSchedule: number[] = [];
+  private shrinkStep = 0;
+  readonly catches: CatchRecord[] = [];
   /** Dernière activité (sert au ménage des parties abandonnées). */
   lastActivityAt: number;
 
@@ -78,6 +111,8 @@ export class GameRoom {
      * pour les tests et le développement (ex. 1 000 = une minute dure une seconde).
      */
     readonly minuteMs = 60_000,
+    /** Générateur aléatoire (remplaçable dans les tests pour avoir des résultats prévisibles). */
+    private readonly random: () => number = Math.random,
   ) {
     this.lastActivityAt = createdAt;
   }
@@ -134,6 +169,7 @@ export class GameRoom {
       status: 'active',
       signalLost: false,
       exposed: false,
+      outOfZoneSince: null,
       track: [],
     };
     this.players.set(player.id, player);
@@ -213,6 +249,8 @@ export class GameRoom {
 
     this.phase = 'headstart';
     this.phaseStartedAt = now;
+    const z = this.settings.zone;
+    this.zone = z.enabled && z.center ? { center: z.center, diameterM: z.diameterM } : null;
     this.phaseEndsAt = now + this.settings.headStartMin * this.minuteMs;
     // Remarque : si l'avance est de 0 min, la chasse commence au « tic » suivant,
     // que la couche réseau déclenche juste après le lancement.
@@ -239,12 +277,34 @@ export class GameRoom {
       this.phaseEndsAt = huntStart + this.settings.durationMin * this.minuteMs;
       // Premier ping dès le début de la chasse, pour donner une piste aux chasseurs.
       this.nextPingAt = this.settings.pingIntervalMin !== null ? huntStart : null;
+      // Programme les rétrécissements de zone (s'ils sont activés).
+      const { shrink } = this.settings;
+      if (this.zone && shrink.enabled) {
+        this.shrinkSchedule = shrinkOffsets(this.settings.durationMin, shrink.intervalMin, this.minuteMs).map(
+          (offset) => huntStart + offset,
+        );
+        this.shrinkStep = 0;
+        this.planNextZone();
+      }
       events.push('phase');
     }
 
-    if (this.phase !== 'hunt' || this.phaseEndsAt === null) return events;
+    if (!this.isRunning()) return events;
 
-    // 2. Pings.
+    // 2. Rétrécissement de la zone.
+    if (this.nextShrinkAt !== null && this.nextZone && now >= this.nextShrinkAt) {
+      this.zone = this.nextZone;
+      this.shrinkStep++;
+      this.planNextZone();
+      events.push('zone');
+    }
+
+    // 3. Fuyards hors zone.
+    events.push(...this.checkOutOfZone(now));
+
+    if (this.phase !== 'hunt' || this.phaseEndsAt === null) return [...new Set(events)];
+
+    // 4. Pings.
     if (this.nextPingAt !== null && now >= this.nextPingAt && this.nextPingAt < this.phaseEndsAt) {
       this.takePing(now);
       const interval = this.settings.pingIntervalMin! * this.minuteMs;
@@ -255,7 +315,7 @@ export class GameRoom {
       events.push('ping');
     }
 
-    // 3. Victoire.
+    // 5. Victoire.
     if (this.activeRunners().length === 0) {
       this.end('hunters', 'all_caught', now);
       events.push('ended');
@@ -263,7 +323,74 @@ export class GameRoom {
       this.end('runners', 'time', this.phaseEndsAt);
       events.push('ended');
     }
+    return [...new Set(events)];
+  }
+
+  /**
+   * Prépare la prochaine zone : plus petite, et entièrement contenue dans la zone
+   * actuelle. Son centre est décalé au hasard pour que les fuyards doivent bouger.
+   */
+  private planNextZone(): void {
+    const total = this.shrinkSchedule.length;
+    if (!this.zone || this.shrinkStep >= total) {
+      this.nextZone = null;
+      this.nextShrinkAt = null;
+      return;
+    }
+    const start = this.settings.zone.diameterM;
+    const diameterM = shrinkDiameter(start, this.settings.shrink.finalDiameterM, this.shrinkStep + 1, total);
+    // Décalage maximal pour que le petit cercle reste dans le grand.
+    const maxShift = (this.zone.diameterM - diameterM) / 2;
+    const center = destinationPoint(this.zone.center, this.random() * maxShift, this.random() * 360);
+    this.nextZone = { center, diameterM };
+    this.nextShrinkAt = this.shrinkSchedule[this.shrinkStep]!;
+  }
+
+  /**
+   * Règles « hors zone » (fuyards uniquement) :
+   *  - hors zone depuis 30 s → visible en direct par les chasseurs (« exposé ») ;
+   *  - hors zone depuis 2 min → attrapé automatiquement ;
+   *  - de retour dans la zone → le compteur repart de zéro.
+   * On se base sur la dernière position connue : couper son GPS ne protège pas.
+   */
+  private checkOutOfZone(now: number): TickEvent[] {
+    const events: TickEvent[] = [];
+    if (!this.zone) return events;
+    const exposeMs = OUT_OF_ZONE_EXPOSE_MIN * this.minuteMs;
+    const catchMs = OUT_OF_ZONE_CATCH_MIN * this.minuteMs;
+    for (const p of this.activeRunners()) {
+      if (!p.lastFix) continue;
+      const inside = isInsideCircle(p.lastFix, this.zone.center, this.zone.diameterM);
+      if (inside) {
+        if (p.outOfZoneSince !== null) events.push('status');
+        if (p.exposed) events.push('visibility');
+        p.outOfZoneSince = null;
+        p.exposed = false;
+        continue;
+      }
+      if (p.outOfZoneSince === null) {
+        p.outOfZoneSince = now;
+        events.push('status');
+      }
+      const outFor = now - p.outOfZoneSince;
+      if (outFor >= catchMs) {
+        this.catchRunner(p, now, 'zone');
+        events.push('caught', 'visibility');
+      } else if (outFor >= exposeMs && !p.exposed) {
+        p.exposed = true;
+        events.push('visibility');
+      }
+    }
     return events;
+  }
+
+  /** Un fuyard est attrapé : il devient spectateur, ou rejoint les chasseurs (selon le réglage). */
+  catchRunner(runner: Player, now: number, by: CatchRecord['by']): void {
+    runner.exposed = false;
+    runner.outOfZoneSince = null;
+    this.catches.push({ runnerId: runner.id, by, at: now });
+    if (this.settings.caughtMode === 'hunter') runner.team = 'hunter';
+    else runner.status = 'spectator';
   }
 
   activeRunners(): Player[] {
@@ -286,6 +413,8 @@ export class GameRoom {
     this.phaseStartedAt = at;
     this.phaseEndsAt = null;
     this.nextPingAt = null;
+    this.nextZone = null;
+    this.nextShrinkAt = null;
     this.result = { winner, reason, endedAt: at };
   }
 
@@ -373,6 +502,11 @@ export class GameRoom {
       lastPingAt: this.lastPing?.takenAt ?? null,
       minuteMs: this.minuteMs,
       result: this.result,
+      zone: this.zone,
+      nextZone: this.nextZone,
+      nextShrinkAt: this.nextShrinkAt,
+      outOfZoneExposeMs: OUT_OF_ZONE_EXPOSE_MIN * this.minuteMs,
+      outOfZoneCatchMs: OUT_OF_ZONE_CATCH_MIN * this.minuteMs,
     };
   }
 
@@ -389,6 +523,7 @@ export class GameRoom {
       isBot: p.isBot,
       status: p.status,
       signalLost: canSeeSignal(viewer, p) ? p.signalLost : null,
+      outOfZoneSince: canSeeSignal(viewer, p) ? p.outOfZoneSince : null,
     };
   }
 }

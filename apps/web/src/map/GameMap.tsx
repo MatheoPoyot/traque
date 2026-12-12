@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import L from 'leaflet';
-import { Circle, Marker, Tooltip, useMap } from 'react-leaflet';
-import type { GameStateView, PingSnapshot, PositionView } from '@traque/shared';
+import { Circle, Marker, Polygon, Tooltip, useMap } from 'react-leaflet';
+import { circlePolygon, type Circle as Zone, type GameStateView, type PingSnapshot, type PositionView } from '@traque/shared';
 import { t } from '../i18n';
 import type { LocationFix } from '../location';
 import { formatAgo } from '../lib/format';
@@ -22,14 +22,14 @@ function AutoCenter({
   recenterSignal,
 }: {
   me: LocationFix | null;
-  zone: GameStateView['settings']['zone'];
+  zone: Zone | null;
   recenterSignal: number;
 }) {
   const map = useMap();
   const done = useRef(false);
   useEffect(() => {
     if (done.current) return;
-    if (zone.enabled && zone.center) {
+    if (zone) {
       done.current = true;
       map.fitBounds(L.latLng(zone.center.lat, zone.center.lng).toBounds(zone.diameterM), { padding: [24, 24] });
     } else if (me) {
@@ -42,6 +42,27 @@ function AutoCenter({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [recenterSignal]);
   return null;
+}
+
+/**
+ * Assombrit tout ce qui est HORS de la zone : un grand rectangle percé d'un trou
+ * circulaire (la zone). Ça rend la limite évidente d'un coup d'œil, même en courant.
+ */
+function OutsideMask({ zone }: { zone: Zone }) {
+  const { lat, lng } = zone.center;
+  const outer: [number, number][] = [
+    [lat - 1, lng - 1.5],
+    [lat - 1, lng + 1.5],
+    [lat + 1, lng + 1.5],
+    [lat + 1, lng - 1.5],
+  ];
+  const hole = circlePolygon(zone.center, zone.diameterM).map((p) => [p.lat, p.lng] as [number, number]);
+  return (
+    <Polygon
+      positions={[outer, hole]}
+      pathOptions={{ stroke: false, fillColor: '#000000', fillOpacity: 0.45, interactive: false }}
+    />
+  );
 }
 
 export function GameMap({
@@ -58,8 +79,8 @@ export function GameMap({
   me: LocationFix | null;
   recenterSignal: number;
 }) {
-  const zone = game.settings.zone;
-  const center: [number, number] = zone.center
+  const zone = game.zone;
+  const center: [number, number] = zone
     ? [zone.center.lat, zone.center.lng]
     : me
       ? [me.lat, me.lng]
@@ -73,11 +94,20 @@ export function GameMap({
   return (
     <BaseMap center={center} zoom={16} className="game-map">
       <AutoCenter me={me} zone={zone} recenterSignal={recenterSignal} />
-      {zone.enabled && zone.center && (
+      {zone && <OutsideMask zone={zone} />}
+      {zone && (
         <Circle
           center={[zone.center.lat, zone.center.lng]}
           radius={zone.diameterM / 2}
           pathOptions={{ color: '#FF2D2D', weight: 4, fillOpacity: 0, interactive: false }}
+        />
+      )}
+      {/* Prochaine zone : cercle blanc en pointillés, annoncé avant le rétrécissement. */}
+      {game.nextZone && (
+        <Circle
+          center={[game.nextZone.center.lat, game.nextZone.center.lng]}
+          radius={game.nextZone.diameterM / 2}
+          pathOptions={{ color: '#FFFFFF', weight: 3, dashArray: '10 10', fillOpacity: 0, interactive: false }}
         />
       )}
 
@@ -109,6 +139,7 @@ export function GameMap({
         const age = now - pos.at;
         const stale = !isMe && (p.signalLost === true || !p.connected || age > STALE_MS);
         const exposed = 'exposed' in pos && pos.exposed === true;
+        const out = !isMe && p.outOfZoneSince !== null;
         return (
           <Marker
             key={p.id}
@@ -116,9 +147,13 @@ export function GameMap({
             icon={playerIcon({ avatar: p.avatar, color: p.color, name: isMe ? t('lobby.you') : p.name, me: isMe, stale, exposed })}
             zIndexOffset={isMe ? 1000 : 0}
           >
-            {stale && (
-              <Tooltip direction="bottom" offset={[0, 18]} permanent className="pin-tooltip">
-                {p.signalLost ? t('game.signalLost') : t('game.ago', { time: formatAgo(age) })}
+            {(stale || out) && (
+              <Tooltip direction="bottom" offset={[0, 18]} permanent className={`pin-tooltip ${out ? 'pin-tooltip-danger' : ''}`}>
+                {out
+                  ? t('game.teammateOut')
+                  : p.signalLost
+                    ? t('game.signalLost')
+                    : t('game.ago', { time: formatAgo(age) })}
               </Tooltip>
             )}
           </Marker>

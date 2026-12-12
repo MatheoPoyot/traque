@@ -54,7 +54,7 @@ DEV_MINUTE_MS=2000 pnpm dev   # 1 minute de jeu = 2 secondes (jamais en producti
 - [x] 1. Lobby, codes de partie, connexion WebSocket
 - [x] 2. Carte, partage de position, visibilité côté serveur
 - [x] 3. Minuteries : avance, pings, fin de manche
-- [ ] 4. Zone, hors zone, rétrécissement
+- [x] 4. Zone, hors zone, rétrécissement
 - [ ] 5. Prises, score, écran de fin
 - [ ] 6. Radio d'équipe, alertes, Web Push
 - [ ] 7. PWA : installation, mode cachette, wake lock

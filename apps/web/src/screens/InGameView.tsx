@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { isInsideCircle, type GameStateView } from '@traque/shared';
+import type { GameStateView } from '@traque/shared';
+import { ZoneAlert } from '../components/ZoneAlert';
 import { APP } from '../config';
 import { useCountdown } from '../hooks/useCountdown';
 import { useLocationSharing } from '../hooks/useLocationSharing';
@@ -49,9 +50,6 @@ export function InGameView({ game }: { game: GameStateView }) {
 
   const team = me?.team ?? 'runner';
   const teamColor = team === 'hunter' ? APP.colors.hunter : APP.colors.runner;
-  const zone = game.settings.zone;
-  // Indication locale seulement : c'est le serveur qui décidera des conséquences (étape 4).
-  const outOfZone = playing && zone.enabled && zone.center && myFix && !isInsideCircle(myFix, zone.center, zone.diameterM);
   const hunterWaiting = game.phase === 'headstart' && team === 'hunter';
 
   return (
@@ -77,12 +75,18 @@ export function InGameView({ game }: { game: GameStateView }) {
             📡 {t('game.nextPing')} <Countdown endsAt={game.nextPingAt} className="hud-chip-time" />
           </div>
         )}
+        {game.nextShrinkAt && (
+          <div className="hud-chip" data-testid="next-shrink">
+            ⭕ {t('game.nextShrink')} <Countdown endsAt={game.nextShrinkAt} className="hud-chip-time" />
+          </div>
+        )}
         {pingFlash && (
           <div className="alert alert-ping" role="status">
             📡 {team === 'hunter' ? t('game.pingHunter') : t('game.pingRunner')}
           </div>
         )}
-        {outOfZone && <div className="alert alert-danger">⚠️ {t('game.outOfZone')}</div>}
+        {me && <ZoneAlert game={game} me={me} fix={myFix} />}
+        {me?.status === 'spectator' && <div className="alert">👀 {t('game.spectator')}</div>}
         {locationError && <div className="alert alert-warn">{t(`game.locationErrors.${locationError}`)}</div>}
         {!myFix && !locationError && playing && <div className="alert">{t('game.waitingGps')}</div>}
       </div>

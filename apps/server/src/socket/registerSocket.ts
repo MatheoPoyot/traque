@@ -64,8 +64,9 @@ export function registerSocket(
     const events = room.tick(now());
     if (events.length === 0) return;
     broadcastState(room);
-    if (events.includes('phase')) {
-      // Changement de phase : chacun reçoit la liste complète (positions + dernier ping).
+    // Ces changements modifient QUI voit QUI : chacun reçoit sa liste complète à jour
+    // (ex. un fuyard exposé apparaît chez les chasseurs, puis disparaît s'il revient dans la zone).
+    if (events.includes('phase') || events.includes('visibility') || events.includes('caught')) {
       for (const p of room.players.values()) if (!p.isBot) sendFullPositions(room, p.id);
     } else if (events.includes('ping') && room.lastPing) {
       // Le ping (positions des fuyards) part UNIQUEMENT vers les chasseurs et spectateurs.
