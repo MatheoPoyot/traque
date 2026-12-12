@@ -27,8 +27,8 @@ export const teamSchema = z.enum(['hunter', 'runner']);
 export const teamChoiceSchema = z.enum(['hunter', 'runner', 'random']);
 
 export const PLAYER_COLORS = [
-  '#FF2D2D', '#FF8A00', '#FFD60A', '#7CDB3A', '#1FD1A5',
-  '#2EA8FF', '#6C5CFF', '#C04DFF', '#FF4DA6', '#F5F5F5',
+  '#FF2E1F', '#FF8A00', '#FFD60A', '#7CDB3A', '#1FD1A5',
+  '#2EA8FF', '#6C5CFF', '#C04DFF', '#FF4DA6', '#121417',
 ] as const;
 
 export const PLAYER_AVATARS = [

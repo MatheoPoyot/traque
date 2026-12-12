@@ -1,11 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" fill="#0E0E10"/>
+  <rect width="512" height="512" fill="#FF2E1F"/>
   <!-- Viseur -->
-  <circle cx="256" cy="256" r="150" fill="none" stroke="#FF2D2D" stroke-width="26"/>
-  <rect x="243" y="70" width="26" height="80" fill="#FF2D2D"/>
-  <rect x="243" y="362" width="26" height="80" fill="#FF2D2D"/>
-  <rect x="70" y="243" width="80" height="26" fill="#FF2D2D"/>
-  <rect x="362" y="243" width="80" height="26" fill="#FF2D2D"/>
+  <circle cx="256" cy="256" r="150" fill="none" stroke="#FFFFFF" stroke-width="28"/>
+  <rect x="242" y="70" width="28" height="80" fill="#FFFFFF"/>
+  <rect x="242" y="362" width="28" height="80" fill="#FFFFFF"/>
+  <rect x="70" y="242" width="80" height="28" fill="#FFFFFF"/>
+  <rect x="362" y="242" width="80" height="28" fill="#FFFFFF"/>
   <!-- Fuyard (point) -->
-  <circle cx="256" cy="256" r="44" fill="#29D3FF"/>
+  <circle cx="256" cy="256" r="52" fill="#FFFFFF"/>
+  <circle cx="256" cy="256" r="38" fill="#1E5BFF"/>
 </svg>

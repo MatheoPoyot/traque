@@ -147,10 +147,7 @@ export function OnboardingScreen() {
         </section>
       ) : (
         <section className="onboarding-body stack">
-          <div className="logo">
-            <h1 className="logo-word">{APP.name}</h1>
-            <span className="logo-slash" />
-          </div>
+          <p className="wordmark wordmark-ink">{APP.name}</p>
           <h2 className="screen-title">{t('onboarding.welcomeTitle')}</h2>
           <p>{t('onboarding.welcomeText', { app: APP.name })}</p>
         </section>

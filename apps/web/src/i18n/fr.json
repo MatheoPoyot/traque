@@ -64,7 +64,10 @@
     "caughtMode": "Joueur attrapé",
     "caughtSpectator": "Devient spectateur",
     "caughtHunter": "Rejoint les chasseurs",
-    "summary": "{duration} · pings {ping} · avance {headStart} · zone {zone}"
+    "summary": "{duration} · pings {ping} · avance {headStart} · zone {zone}",
+    "sectionTime": "Temps",
+    "sectionPings": "Pings",
+    "sectionZone": "Zone de jeu"
   },
   "join": {
     "title": "Rejoindre une partie",
@@ -100,7 +103,11 @@
       "too_many_hunters": "Il ne peut pas y avoir plus de chasseurs que de fuyards.",
       "not_ready": "Tout le monde doit être prêt.",
       "zone_missing": "Place la zone de jeu avant de lancer."
-    }
+    },
+    "showQr": "QR code",
+    "hideQr": "Masquer le QR code",
+    "bibTitle": "Partie",
+    "settingsTitle": "Réglages"
   },
   "game": {
     "headstartHunter": "Les fuyards se cachent…",

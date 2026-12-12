@@ -8,10 +8,11 @@ import { toast } from './toast';
 export function InviteCard({ code }: { code: string }) {
   const url = `${window.location.origin}/j/${code}`;
   const [qr, setQr] = useState<string | null>(null);
+  const [showQr, setShowQr] = useState(false);
 
   useEffect(() => {
     // Le QR code est généré sur le téléphone : aucun service externe.
-    QRCode.toDataURL(url, { margin: 1, width: 264, color: { dark: '#0E0E10', light: '#FFFFFF' } })
+    QRCode.toDataURL(url, { margin: 1, width: 264, color: { dark: '#121417', light: '#FFFFFF' } })
       .then(setQr)
       .catch(() => setQr(null));
   }, [url]);
@@ -37,23 +38,34 @@ export function InviteCard({ code }: { code: string }) {
     }
   };
 
+  // Le code est présenté comme un dossard de course : c'est l'élément fort de la salle d'attente.
   return (
-    <div className="stack">
-      <div className="code-badge">
-        <span className="stack" style={{ gap: 2 }}>
-          <span className="label" style={{ color: 'rgba(255,255,255,.8)' }}>{t('lobby.code')}</span>
-          <span className="code" data-testid="game-code">{code}</span>
-        </span>
-        <button className="btn" onClick={share}>
-          {t('lobby.invite')}
-        </button>
+    <section className="bib" aria-label={t('lobby.code')}>
+      <div className="bib-band">
+        <span>{APP.name}</span>
+        <span>{t('lobby.bibTitle')}</span>
       </div>
-      {qr && (
-        <div className="qr">
-          <img src={qr} alt={url} />
-          <span className="muted small" style={{ wordBreak: 'break-all' }}>{url}</span>
+      <div className="bib-body">
+        <span className="bib-code" data-testid="game-code">
+          {code}
+        </span>
+        <div className="bib-actions">
+          <button className="btn btn-primary" onClick={share}>
+            {t('lobby.invite')}
+          </button>
+          {qr && (
+            <button className="btn btn-secondary" onClick={() => setShowQr((v) => !v)} aria-expanded={showQr}>
+              {showQr ? t('lobby.hideQr') : t('lobby.showQr')}
+            </button>
+          )}
         </div>
-      )}
-    </div>
+        {qr && showQr && (
+          <div className="qr">
+            <img src={qr} alt={url} />
+            <span className="muted small">{url}</span>
+          </div>
+        )}
+      </div>
+    </section>
   );
 }

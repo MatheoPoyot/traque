@@ -9,9 +9,9 @@ export const APP = {
   tagline: 'Cache-cache grandeur nature',
   colors: {
     /** Couleur principale (boutons, logo) et couleur des chasseurs. */
-    primary: '#FF2D2D',
-    hunter: '#FF2D2D',
-    runner: '#29D3FF',
-    background: '#0E0E10',
+    primary: '#FF2E1F',
+    hunter: '#FF2E1F',
+    runner: '#1E5BFF',
+    background: '#EEF0F3',
   },
 } as const;

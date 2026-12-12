@@ -62,7 +62,7 @@ test('zone qui rétrécit : prochaine zone annoncée en pointillés, puis réduc
   // Cercle en pointillés = prochaine zone.
   const dashed = remi.page.locator('path[stroke-dasharray]');
   await expect(dashed).toHaveCount(1);
-  const sizeOf = async () => (await remi.page.locator('path[stroke="#FF2D2D"]').boundingBox())!.width;
+  const sizeOf = async () => (await remi.page.locator('path[stroke="#FF2E1F"]').boundingBox())!.width;
   const before = await sizeOf();
   await expect.poll(sizeOf, { timeout: 10_000 }).toBeLessThan(before - 5);
 });

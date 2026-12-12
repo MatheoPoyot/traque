@@ -92,22 +92,21 @@ export function EndedView({ game }: { game: GameStateView }) {
       )}
 
       {(game.result?.resultId || game.group) && (
-        <div className="row" style={{ gap: 8 }}>
+        <nav className="home-links">
           {game.result?.resultId && (
-            <button className="btn btn-secondary" style={{ flex: 1 }} onClick={() => navigate(`/replay/${game.result!.resultId}`)}>
+            <button className="link-row" onClick={() => navigate(`/replay/${game.result!.resultId}`)}>
               {t('ended.replay')}
             </button>
           )}
           {game.group && (
             <button
-              className="btn btn-secondary"
-              style={{ flex: 1 }}
+              className="link-row"
               onClick={() => navigate(`/classement?groupe=${game.group!.id}`)}
             >
               {t('ended.leaderboard')}
             </button>
           )}
-        </div>
+        </nav>
       )}
 
       <div className="bottom-bar">

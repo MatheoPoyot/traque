@@ -21,7 +21,7 @@ function Slider(props: {
   return (
     <label className="slider-field">
       <span className="slider-head">
-        <span className="label">{props.label}</span>
+        <span className="field-label">{props.label}</span>
         <span className="slider-value">{props.format(props.value)}</span>
       </span>
       <input
@@ -49,9 +49,7 @@ function Switch({ label, checked, onChange }: { label: string; checked: boolean;
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="settings-section">
-      <h3 className="label" style={{ margin: 0 }}>
-        {title}
-      </h3>
+      <h3 className="section-title">{title}</h3>
       {children}
     </section>
   );
@@ -70,7 +68,7 @@ export function SettingsForm({ value, onChange }: { value: GameSettings; onChang
 
   return (
     <div className="stack" style={{ gap: 0 }}>
-      <Section title={t('settings.duration')}>
+      <Section title={t('settings.sectionTime')}>
         <Slider
           label={t('settings.duration')}
           value={value.durationMin}
@@ -90,7 +88,7 @@ export function SettingsForm({ value, onChange }: { value: GameSettings; onChang
         />
       </Section>
 
-      <Section title={t('settings.pingInterval')}>
+      <Section title={t('settings.sectionPings')}>
         <Switch
           label={t('settings.pingsEnabled')}
           checked={value.pingIntervalMin !== null}
@@ -108,7 +106,7 @@ export function SettingsForm({ value, onChange }: { value: GameSettings; onChang
         )}
       </Section>
 
-      <Section title={t('settings.zone')}>
+      <Section title={t('settings.sectionZone')}>
         <Switch label={t('settings.zoneEnabled')} checked={value.zone.enabled} onChange={(enabled) => setZone({ enabled })} />
         {value.zone.enabled && (
           <>
@@ -134,7 +132,7 @@ export function SettingsForm({ value, onChange }: { value: GameSettings; onChang
                 })
               }
             />
-            <span className="label">{t('settings.zoneCenter')}</span>
+            <span className="field-label">{t('settings.zoneCenter')}</span>
             <ZonePicker center={value.zone.center} diameterM={value.zone.diameterM} onChange={(center) => setZone({ center })} />
 
             <Switch label={t('settings.shrinkEnabled')} checked={value.shrink.enabled} onChange={(enabled) => setShrink({ enabled })} />

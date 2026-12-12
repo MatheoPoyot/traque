@@ -55,7 +55,7 @@ export function CatchPanel({ game }: { game: GameStateView }) {
         ))}
       </div>
 
-      <button className="btn btn-primary catch-fab" onClick={() => setOpen(true)} disabled={game.phase !== 'hunt'}>
+      <button className="btn btn-primary btn-block dock-action" onClick={() => setOpen(true)} disabled={game.phase !== 'hunt'}>
         ✋ {t('catch.button')}
       </button>
 

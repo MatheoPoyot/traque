@@ -41,7 +41,7 @@ export function RadioPanel({ game, me }: { game: GameStateView; me: PublicPlayer
 
   return (
     <>
-      <button className="map-fab radio-fab" onClick={() => setOpen(true)} aria-label={t('radio.button')} data-testid="radio-fab">
+      <button className="dock-btn" onClick={() => setOpen(true)} aria-label={t('radio.button')} data-testid="radio-fab">
         📻
         {unread > 0 && (
           <span className="badge" data-testid="radio-unread">

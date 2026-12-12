@@ -1,12 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 // Polices hébergées avec l'application (aucun appel à Google Fonts, fonctionne hors ligne).
-import '@fontsource/barlow/500.css';
-import '@fontsource/barlow/700.css';
-import '@fontsource/barlow-condensed/600.css';
-import '@fontsource/barlow-condensed/700.css';
-import '@fontsource/barlow-condensed/800.css';
-import '@fontsource/barlow-condensed/900-italic.css';
+import '@fontsource-variable/archivo/wdth.css';
 import './styles.css';
 import { App } from './App';
 import { listenForInstall } from './lib/install';

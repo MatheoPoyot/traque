@@ -138,16 +138,17 @@ export function ReplayScreen() {
       </BaseMap>
 
       <header className="hud">
-        <div className="hud-card">
-          <button className="btn btn-ghost" style={{ minHeight: 36, padding: '0 6px' }} onClick={() => navigate(-1)}>
-            ← {t('common.back')}
+        <div className="hud-bar">
+          <button className="btn btn-ghost" style={{ minHeight: 48, borderRadius: 0 }} onClick={() => navigate(-1)} aria-label={t('common.back')}>
+            ←
           </button>
-          <span className="hud-phase">
-            🎬 {t('replay.title')} · {data.groupName}
+          <span className="hud-role">
+            <span className="hud-team">🎬 {t('replay.title')}</span>
+            <span className="hud-phase">{data.groupName}</span>
           </span>
-        </div>
-        <div className="hud-card hud-timer">
-          <span data-testid="replay-time">{formatCountdown(time - data.startedAt)}</span>
+          <span className="hud-time" data-testid="replay-time">
+            {formatCountdown(time - data.startedAt)}
+          </span>
         </div>
       </header>
 

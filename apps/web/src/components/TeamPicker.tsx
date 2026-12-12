@@ -6,7 +6,7 @@ import { t } from '../i18n';
 const OPTIONS: { value: TeamChoice; color: string }[] = [
   { value: 'hunter', color: APP.colors.hunter },
   { value: 'runner', color: APP.colors.runner },
-  { value: 'random', color: '#f6f5f2' },
+  { value: 'random', color: '#121417' },
 ];
 
 /** Trois grosses cartes : Chasseur / Fuyard / Aléatoire. */

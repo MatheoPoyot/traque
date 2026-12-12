@@ -60,7 +60,7 @@ function OutsideMask({ zone }: { zone: Zone }) {
   return (
     <Polygon
       positions={[outer, hole]}
-      pathOptions={{ stroke: false, fillColor: '#000000', fillOpacity: 0.45, interactive: false }}
+      pathOptions={{ stroke: false, fillColor: '#121417', fillOpacity: 0.35, interactive: false }}
     />
   );
 }
@@ -99,7 +99,7 @@ export function GameMap({
         <Circle
           center={[zone.center.lat, zone.center.lng]}
           radius={zone.diameterM / 2}
-          pathOptions={{ color: '#FF2D2D', weight: 4, fillOpacity: 0, interactive: false }}
+          pathOptions={{ color: '#FF2E1F', weight: 4, fillOpacity: 0, interactive: false }}
         />
       )}
       {/* Prochaine zone : cercle blanc en pointillés, annoncé avant le rétrécissement. */}
@@ -107,7 +107,7 @@ export function GameMap({
         <Circle
           center={[game.nextZone.center.lat, game.nextZone.center.lng]}
           radius={game.nextZone.diameterM / 2}
-          pathOptions={{ color: '#FFFFFF', weight: 3, dashArray: '10 10', fillOpacity: 0, interactive: false }}
+          pathOptions={{ color: '#121417', weight: 3, dashArray: '10 10', fillOpacity: 0, interactive: false }}
         />
       )}
 

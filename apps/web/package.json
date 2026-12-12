@@ -11,8 +11,7 @@
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.sw.json"
   },
   "dependencies": {
-    "@fontsource/barlow": "^5.3.1",
-    "@fontsource/barlow-condensed": "^5.3.1",
+    "@fontsource-variable/archivo": "^5.3.1",
     "@traque/shared": "workspace:*",
     "leaflet": "^1.9.4",
     "qrcode": "^1.5.4",

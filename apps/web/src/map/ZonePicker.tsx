@@ -63,7 +63,7 @@ export function ZonePicker({
             <Circle
               center={[center.lat, center.lng]}
               radius={diameterM / 2}
-              pathOptions={{ color: '#FF2D2D', weight: 3, fillColor: '#FF2D2D', fillOpacity: 0.12 }}
+              pathOptions={{ color: '#FF2E1F', weight: 3, fillColor: '#FF2E1F', fillOpacity: 0.12 }}
             />
           )}
         </BaseMap>

@@ -71,32 +71,34 @@ export function InGameView({ game }: { game: GameStateView }) {
       <GameMap game={game} positions={positions} ping={lastPing} me={myFix} recenterSignal={recenter} />
 
       <header className="hud">
-        <div className="hud-card">
-          <span className="hud-team">
-            <span className="team-dot" />
-            {t('game.youAre', { team: t(`team.${team}`) })}
+        <div className="hud-bar">
+          <span className="hud-role">
+            <span className="hud-team">
+              <span className="team-dot" />
+              {t('game.youAre', { team: t(`team.${team}`) })}
+            </span>
+            <span className="hud-phase">
+              {game.demo && <span className="demo-badge">{t('demo.badge')}</span>}
+              {game.phase === 'headstart' ? t('game.phaseHeadstart') : t('game.phaseHunt')}
+            </span>
           </span>
-          <span className="hud-phase">
-            {game.demo && <span className="demo-badge">{t('demo.badge')}</span>}
-            {game.phase === 'headstart' ? t('game.phaseHeadstart') : t('game.phaseHunt')}
-          </span>
+          <Countdown endsAt={game.phaseEndsAt} className="hud-time" testId="hud-timer" />
         </div>
-        <div className="hud-card hud-timer">
-          <Countdown endsAt={game.phaseEndsAt} testId="hud-timer" />
+        <div className="hud-chips">
+          {game.phase === 'hunt' && game.nextPingAt && (
+            <div className="hud-chip" data-testid="next-ping">
+              📡 {t('game.nextPing')} <Countdown endsAt={game.nextPingAt} className="hud-chip-time" />
+            </div>
+          )}
+          {game.nextShrinkAt && (
+            <div className="hud-chip" data-testid="next-shrink">
+              ⭕ {t('game.nextShrink')} <Countdown endsAt={game.nextShrinkAt} className="hud-chip-time" />
+            </div>
+          )}
         </div>
       </header>
 
       <div className="hud-alerts">
-        {game.phase === 'hunt' && game.nextPingAt && (
-          <div className="hud-chip" data-testid="next-ping">
-            📡 {t('game.nextPing')} <Countdown endsAt={game.nextPingAt} className="hud-chip-time" />
-          </div>
-        )}
-        {game.nextShrinkAt && (
-          <div className="hud-chip" data-testid="next-shrink">
-            ⭕ {t('game.nextShrink')} <Countdown endsAt={game.nextShrinkAt} className="hud-chip-time" />
-          </div>
-        )}
         {pingFlash && (
           <div className="alert alert-ping" role="status">
             📡 {team === 'hunter' ? t('game.pingHunter') : t('game.pingRunner')}
@@ -108,27 +110,30 @@ export function InGameView({ game }: { game: GameStateView }) {
         {!myFix && !locationError && playing && <div className="alert">{t('game.waitingGps')}</div>}
       </div>
 
-      <button className="map-fab map-fab-bottom" onClick={() => setRecenter((n) => n + 1)} aria-label={t('game.recenter')}>
-        ◎
-      </button>
-
-      {!mustWake && (
-        <button className="map-fab hideout-fab" onClick={() => setHideout(true)} aria-label={t('hideout.button')} data-testid="hideout-fab">
-          🌙
+      {/* Dock du bas, à portée du pouce : radio, action principale, recentrer. */}
+      <nav className="dock">
+        {me && <RadioPanel game={game} me={me} />}
+        <div className="dock-main">
+          {/* Chasseurs : annoncer une prise. Fuyards : mode cachette. */}
+          {team === 'hunter' && playing && !hunterWaiting && <CatchPanel game={game} />}
+          {team === 'runner' && !mustWake && (
+            <button className="btn btn-dark btn-block dock-action" onClick={() => setHideout(true)} data-testid="hideout-fab">
+              🌙 {t('hideout.button')}
+            </button>
+          )}
+        </div>
+        <button className="dock-btn" onClick={() => setRecenter((n) => n + 1)} aria-label={t('game.recenter')}>
+          ◎
         </button>
-      )}
+      </nav>
 
-      {/* Radio d'équipe (les chasseurs y ont accès même pendant l'attente). */}
-      {me && <RadioPanel game={game} me={me} />}
-
-      {/* Chasseurs : annoncer une prise. Fuyard visé : confirmer ou contester. */}
-      {team === 'hunter' && playing && !hunterWaiting && <CatchPanel game={game} />}
+      {/* Fuyard visé par une prise : confirmer ou contester. */}
       {team === 'runner' && playing && <CatchPrompt game={game} />}
 
       {/* Les chasseurs attendent pendant que les fuyards se cachent. */}
       {hunterWaiting && (
         <div className="wait-overlay">
-          <p className="label">{t('game.phaseHeadstart')}</p>
+          <p className="wait-kicker">{t('game.phaseHeadstart')}</p>
           <h1 className="screen-title">{t('game.headstartHunter')}</h1>
           <Countdown endsAt={game.phaseEndsAt} className="countdown" />
           <p className="muted">{t('game.headstartHunterSub')}</p>

@@ -70,11 +70,10 @@ export function LobbyView({ game }: { game: GameStateView }) {
   return (
     <main className="screen">
       <div className="screen-header">
-        <h1 className="screen-title">{t('lobby.title')}</h1>
-        <span className="spacer" />
-        <button className="btn btn-ghost" onClick={leave}>
-          {t('lobby.leave')}
+        <button className="btn btn-icon" onClick={leave} aria-label={t('lobby.leave')}>
+          ←
         </button>
+        <h1 className="screen-title">{t('lobby.title')}</h1>
       </div>
 
       {!game.demo && <InviteCard code={game.code} />}
@@ -110,7 +109,7 @@ export function LobbyView({ game }: { game: GameStateView }) {
 
       <section className="card stack">
         <div className="row">
-          <h2 className="label" style={{ margin: 0 }}>{t('settings.title')}</h2>
+          <h2 className="section-title">{t('lobby.settingsTitle')}</h2>
           <span className="spacer" />
           {isHost && (
             <button className="btn btn-ghost" style={{ minHeight: 36 }} onClick={() => setEditing((e) => !e)}>

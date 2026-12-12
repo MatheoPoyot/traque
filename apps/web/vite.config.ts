@@ -30,7 +30,7 @@ export default defineConfig({
         display: 'standalone',
         orientation: 'portrait',
         background_color: APP.colors.background,
-        theme_color: APP.colors.background,
+        theme_color: APP.colors.primary,
         categories: ['games', 'sports'],
         icons: [
           { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
@@ -43,7 +43,7 @@ export default defineConfig({
         ],
       },
       // Polices : seulement les caractères latins (les autres alphabets ne servent pas ici).
-      injectManifest: { globPatterns: ['**/*.{js,css,html,svg,png}', '**/*latin-[0-9]*.woff2'] },
+      injectManifest: { globPatterns: ['**/*.{js,css,html,svg,png}', '**/*-latin-wdth-*.woff2'] },
       // En développement, pas de service worker (il gênerait le rechargement à chaud).
       devOptions: { enabled: false },
     }),
