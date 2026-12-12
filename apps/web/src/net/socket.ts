@@ -8,6 +8,8 @@ import type {
   ServerToClientEvents,
 } from '@traque/shared';
 import { getCurrentGame, getDeviceId, setCurrentGame } from '../lib/device';
+import { toast } from '../components/toast';
+import { t } from '../i18n';
 import { useGameStore } from '../store/gameStore';
 
 type TraqueSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
@@ -85,6 +87,20 @@ export function startConnection(): void {
   });
   socket.on('pos:live', ({ full, positions }) => {
     useGameStore.getState().applyPositions(full, positions);
+  });
+  // Messages ponctuels : « Rémi a été attrapé par Hugo »…
+  socket.on('game:event', (event) => {
+    const players = useGameStore.getState().game?.players ?? [];
+    const name = (id: string) => players.find((p) => p.id === id)?.name ?? '?';
+    if (event.kind === 'caught') {
+      toast(
+        event.by === 'zone'
+          ? t('catch.caughtByZone', { runner: name(event.runnerId) })
+          : t('catch.caughtBy', { runner: name(event.runnerId), hunter: name(event.by) }),
+      );
+    } else {
+      toast(t('catch.contested', { runner: name(event.runnerId), hunter: name(event.hunterId) }));
+    }
   });
   socket.on('ping:snapshot', (ping) => useGameStore.getState().setLastPing(ping));
   socket.on('game:closed', () => {

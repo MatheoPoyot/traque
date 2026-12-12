@@ -41,12 +41,21 @@ export function registerSocket(
   games: GameManager,
   now: () => number = Date.now,
 ): { tick: () => void } {
-  /** Envoie à chaque joueur connecté SA vue de la partie. */
+  /** Envoie à chaque joueur connecté SA vue de la partie, puis les événements ponctuels. */
   const broadcastState = (room: GameRoom) => {
     room.lastActivityAt = now();
     for (const p of room.players.values()) {
       if (p.isBot) continue;
       io.to(playerRoom(room.code, p.id)).emit('game:state', room.viewFor(p.id, now()));
+    }
+    for (const event of room.drainFeed()) {
+      for (const p of room.players.values()) {
+        if (p.isBot) continue;
+        // Une contestation ne concerne que les chasseurs (et spectateurs) et le fuyard visé.
+        const audience =
+          event.kind === 'caught' || p.team === 'hunter' || p.status === 'spectator' || p.id === event.runnerId;
+        if (audience) io.to(playerRoom(room.code, p.id)).emit('game:event', event);
+      }
     }
   };
 
@@ -224,6 +233,7 @@ export function registerSocket(
       socket.leave(playerRoom(room.code, player.id));
       socket.data.gameCode = undefined;
       socket.data.playerId = undefined;
+      if (room.phase === 'ended') room.markLeft(player.id);
       if (room.phase === 'lobby') {
         // Dans le lobby : le joueur est vraiment retiré (ses autres onglets aussi).
         room.removePlayer(player.id);
@@ -276,6 +286,45 @@ export function registerSocket(
       if (verdict === 'too_soon') throw new GameError('rate_limited');
       if (verdict !== 'ok') throw new GameError('position_rejected');
       sendPositionUpdate(room, player);
+      return undefined;
+    });
+
+    /**
+     * Après une action sur une prise : tout le monde reçoit le nouvel état ; si quelqu'un
+     * a été attrapé, la visibilité change (positions complètes) et la partie peut être finie.
+     */
+    const afterCatch = (room: GameRoom, caught: boolean) => {
+      broadcastState(room);
+      if (!caught) return;
+      for (const p of room.players.values()) if (!p.isBot) sendFullPositions(room, p.id);
+      tickRoom(room); // vérifie la victoire (plus aucun fuyard ?)
+    };
+
+    on('catch:claim', ({ targetId }) => {
+      const { room, player } = requireGame();
+      const pending = room.claimCatch(player.id, targetId, now());
+      afterCatch(room, false);
+      return { catchId: pending.id };
+    });
+
+    on('catch:respond', ({ catchId, accept }) => {
+      const { room, player } = requireGame();
+      room.respondCatch(player.id, catchId, accept, now());
+      afterCatch(room, accept);
+      return undefined;
+    });
+
+    on('catch:cancel', ({ catchId }) => {
+      const { room, player } = requireGame();
+      room.cancelCatch(player.id, catchId);
+      afterCatch(room, false);
+      return undefined;
+    });
+
+    on('game:rematch', () => {
+      const { room, player } = requireGame();
+      room.rematch(player.id);
+      broadcastState(room);
       return undefined;
     });
 

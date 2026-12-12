@@ -8,7 +8,12 @@ import {
   type PingSnapshot,
   type GameSettings,
   type GameStateView,
+  CATCH_CONFIRM_MIN,
+  CATCH_RETRY_COOLDOWN_MIN,
   LOCATION_MIN_INTERVAL_MS,
+  computeScores,
+  type GameEvent,
+  type PendingCatchView,
   OUT_OF_ZONE_CATCH_MIN,
   OUT_OF_ZONE_EXPOSE_MIN,
   destinationPoint,
@@ -67,6 +72,10 @@ export interface Player {
   exposed: boolean;
   /** Trajet échantillonné (un point toutes les 10 s) pour le replay. */
   track: { lat: number; lng: number; at: number }[];
+  /** Équipe au lancement de la manche (pour les points et la revanche). */
+  startTeam: Team;
+  /** A quitté la partie terminée (« Retour à l'accueil ») : retiré à la revanche. */
+  left: boolean;
   /** Depuis quand ce fuyard est hors zone (ms), `null` s'il est dans la zone. */
   outOfZoneSince: number | null;
   /** Dernière position reçue, même refusée (sert seulement au calcul de l'intervalle de 3 s). */
@@ -99,6 +108,17 @@ export class GameRoom {
   private shrinkSchedule: number[] = [];
   private shrinkStep = 0;
   readonly catches: CatchRecord[] = [];
+  /** Début réel de la chasse (pour les points de survie). */
+  huntStartedAt: number | null = null;
+  /** Prises annoncées, en attente de la réponse du fuyard (id → prise). */
+  readonly pendingCatches = new Map<string, PendingCatchView>();
+  /** Historique des contestations (anti-abus). */
+  private readonly contested: { hunterId: string; targetId: string; at: number }[] = [];
+  /**
+   * Événements ponctuels à annoncer aux joueurs (« Rémi attrapé par Hugo »…).
+   * La couche réseau les récupère avec `drainFeed()` après chaque action.
+   */
+  private feed: GameEvent[] = [];
   /** Dernière activité (sert au ménage des parties abandonnées). */
   lastActivityAt: number;
 
@@ -171,6 +191,8 @@ export class GameRoom {
       exposed: false,
       outOfZoneSince: null,
       track: [],
+      startTeam: team,
+      left: false,
     };
     this.players.set(player.id, player);
     // Le premier joueur est l'hôte.
@@ -249,6 +271,7 @@ export class GameRoom {
 
     this.phase = 'headstart';
     this.phaseStartedAt = now;
+    for (const p of this.players.values()) p.startTeam = p.team;
     const z = this.settings.zone;
     this.zone = z.enabled && z.center ? { center: z.center, diameterM: z.diameterM } : null;
     this.phaseEndsAt = now + this.settings.headStartMin * this.minuteMs;
@@ -273,6 +296,7 @@ export class GameRoom {
       // On part de l'heure PRÉVUE (et non de `now`) pour ne pas accumuler de retard.
       const huntStart = this.phaseEndsAt;
       this.phase = 'hunt';
+      this.huntStartedAt = huntStart;
       this.phaseStartedAt = huntStart;
       this.phaseEndsAt = huntStart + this.settings.durationMin * this.minuteMs;
       // Premier ping dès le début de la chasse, pour donner une piste aux chasseurs.
@@ -301,6 +325,19 @@ export class GameRoom {
 
     // 3. Fuyards hors zone.
     events.push(...this.checkOutOfZone(now));
+
+    // 3 bis. Prises sans réponse depuis 1 min → validées.
+    for (const c of [...this.pendingCatches.values()]) {
+      if (now < c.expiresAt) continue;
+      const runner = this.players.get(c.targetId);
+      this.pendingCatches.delete(c.id);
+      if (runner && runner.status === 'active' && runner.team === 'runner') {
+        this.catchRunner(runner, now, c.hunterId);
+        events.push('caught', 'visibility');
+      } else {
+        events.push('status');
+      }
+    }
 
     if (this.phase !== 'hunt' || this.phaseEndsAt === null) return [...new Set(events)];
 
@@ -389,6 +426,9 @@ export class GameRoom {
     runner.exposed = false;
     runner.outOfZoneSince = null;
     this.catches.push({ runnerId: runner.id, by, at: now });
+    this.feed.push({ kind: 'caught', runnerId: runner.id, by, at: now });
+    // Ses autres prises en attente n'ont plus lieu d'être.
+    for (const c of this.pendingCatches.values()) if (c.targetId === runner.id) this.pendingCatches.delete(c.id);
     if (this.settings.caughtMode === 'hunter') runner.team = 'hunter';
     else runner.status = 'spectator';
   }
@@ -415,7 +455,127 @@ export class GameRoom {
     this.nextPingAt = null;
     this.nextZone = null;
     this.nextShrinkAt = null;
-    this.result = { winner, reason, endedAt: at };
+    this.pendingCatches.clear();
+    const huntStartedAt = this.huntStartedAt ?? at;
+    this.result = {
+      winner,
+      reason,
+      endedAt: at,
+      catches: this.catches.map((c) => ({ ...c })),
+      scores: computeScores({
+        players: [...this.players.values()].map((p) => ({ id: p.id, startTeam: p.startTeam, endTeam: p.team })),
+        catches: this.catches,
+        huntStartedAt,
+        endedAt: at,
+        allRunnersCaught: reason === 'all_caught',
+        minuteMs: this.minuteMs,
+      }),
+    };
+  }
+
+  // -------------------------------------------------------------------------
+  // Prises annoncées par les chasseurs
+  // -------------------------------------------------------------------------
+
+  /**
+   * Un chasseur annonce « J'ai attrapé X ». La prise reste EN ATTENTE :
+   * le fuyard confirme ou conteste ; sans réponse au bout d'1 min, elle est validée.
+   */
+  claimCatch(hunterId: string, targetId: string, now: number): PendingCatchView {
+    if (this.phase !== 'hunt') throw new GameError('not_playing');
+    const hunter = this.getPlayer(hunterId);
+    if (hunter.team !== 'hunter' || hunter.status !== 'active') throw new GameError('not_allowed');
+    const target = this.players.get(targetId);
+    if (!target || target.team !== 'runner' || target.status !== 'active') throw new GameError('invalid_target');
+    if ([...this.pendingCatches.values()].some((c) => c.targetId === targetId)) throw new GameError('catch_pending');
+    const cooldown = CATCH_RETRY_COOLDOWN_MIN * this.minuteMs;
+    if (this.contested.some((c) => c.hunterId === hunterId && c.targetId === targetId && now - c.at < cooldown)) {
+      throw new GameError('catch_cooldown');
+    }
+    const pending: PendingCatchView = {
+      id: randomUUID().slice(0, 8),
+      hunterId,
+      targetId,
+      createdAt: now,
+      expiresAt: now + CATCH_CONFIRM_MIN * this.minuteMs,
+    };
+    this.pendingCatches.set(pending.id, pending);
+    return pending;
+  }
+
+  /** Réponse du fuyard visé : `accept` = « oui, je suis attrapé ». */
+  respondCatch(playerId: string, catchId: string, accept: boolean, now: number): void {
+    const pending = this.pendingCatches.get(catchId);
+    if (!pending || pending.targetId !== playerId) throw new GameError('invalid_target');
+    this.pendingCatches.delete(catchId);
+    if (accept) {
+      this.catchRunner(this.getPlayer(playerId), now, pending.hunterId);
+    } else {
+      this.contested.push({ hunterId: pending.hunterId, targetId: playerId, at: now });
+      this.feed.push({ kind: 'catch_contested', runnerId: playerId, hunterId: pending.hunterId, at: now });
+    }
+  }
+
+  /** Le chasseur annule sa propre annonce (il s'est trompé de personne…). */
+  cancelCatch(hunterId: string, catchId: string): void {
+    const pending = this.pendingCatches.get(catchId);
+    if (!pending || pending.hunterId !== hunterId) throw new GameError('invalid_target');
+    this.pendingCatches.delete(catchId);
+  }
+
+  /** Récupère (et vide) la liste des événements à annoncer. */
+  drainFeed(): GameEvent[] {
+    const out = this.feed;
+    this.feed = [];
+    return out;
+  }
+
+  // -------------------------------------------------------------------------
+  // Fin de manche : quitter, rejouer
+  // -------------------------------------------------------------------------
+
+  /** Le joueur quitte une partie terminée : il sera retiré si l'hôte relance. */
+  markLeft(playerId: string): void {
+    const p = this.players.get(playerId);
+    if (p) p.left = true;
+  }
+
+  /**
+   * « Rejouer » : retour au lobby avec les MÊMES paramètres et le même code.
+   * Les joueurs partis (ou déconnectés) sont retirés ; chacun retrouve son équipe
+   * de départ et doit se remettre « Prêt ».
+   */
+  rematch(byId: string): void {
+    this.assertHost(byId);
+    if (this.phase !== 'ended') throw new GameError('not_allowed');
+    for (const p of [...this.players.values()]) {
+      if (p.id !== byId && !p.isBot && (p.left || !p.connected)) this.players.delete(p.id);
+    }
+    for (const p of this.players.values()) {
+      Object.assign(p, {
+        team: p.startTeam,
+        ready: false,
+        status: 'active',
+        signalLost: false,
+        exposed: false,
+        outOfZoneSince: null,
+        lastFix: undefined,
+        lastAttemptAt: undefined,
+        track: [],
+        left: false,
+      } satisfies Partial<Player>);
+    }
+    this.phase = 'lobby';
+    this.phaseStartedAt = this.phaseEndsAt = this.nextPingAt = this.nextShrinkAt = null;
+    this.huntStartedAt = null;
+    this.lastPing = null;
+    this.result = null;
+    this.zone = this.nextZone = null;
+    this.catches.length = 0;
+    this.contested.length = 0;
+    this.pendingCatches.clear();
+    this.feed = [];
+    this.syncHostReady();
   }
 
   // -------------------------------------------------------------------------
@@ -505,6 +665,9 @@ export class GameRoom {
       zone: this.zone,
       nextZone: this.nextZone,
       nextShrinkAt: this.nextShrinkAt,
+      pendingCatches: [...this.pendingCatches.values()].filter(
+        (c) => viewer.team === 'hunter' || viewer.status === 'spectator' || c.targetId === viewer.id,
+      ),
       outOfZoneExposeMs: OUT_OF_ZONE_EXPOSE_MIN * this.minuteMs,
       outOfZoneCatchMs: OUT_OF_ZONE_CATCH_MIN * this.minuteMs,
     };

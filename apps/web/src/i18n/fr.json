@@ -129,6 +129,23 @@
     "pingHunter": "Ping ! Positions des fuyards mises à jour.",
     "pingRunner": "Ping ! Les chasseurs viennent de voir ta position."
   },
+  "catch": {
+    "button": "J'ai attrapé…",
+    "who": "Qui as-tu attrapé ?",
+    "hint": "Touche le fuyard, puis confirme. Il devra valider sur son téléphone.",
+    "none": "Plus aucun fuyard en jeu.",
+    "confirm": "Confirmer : j'ai attrapé {name}",
+    "alreadyPending": "en attente",
+    "sent": "Demande envoyée à {name}.",
+    "waitingConfirm": "{name} doit confirmer… {time}",
+    "promptTitle": "{name} dit t'avoir attrapé !",
+    "promptAuto": "Sans réponse, la prise sera validée dans {time}.",
+    "accept": "Oui, je suis attrapé",
+    "contest": "Non, je conteste",
+    "caughtBy": "{runner} a été attrapé par {hunter} !",
+    "caughtByZone": "{runner} est resté trop longtemps hors zone : attrapé !",
+    "contested": "{runner} conteste la prise de {hunter}."
+  },
   "ended": {
     "title": "Fin de la manche",
     "huntersWin": "Les chasseurs gagnent",
@@ -137,7 +154,20 @@
     "reasonAllCaught": "Tous les fuyards ont été attrapés.",
     "youWon": "Bravo, tu as gagné ! 🏆",
     "youLost": "Perdu… revanche ?",
-    "home": "Retour à l'accueil"
+    "home": "Retour à l'accueil",
+    "scores": "Classement de la manche",
+    "pts": "{n} pts",
+    "rematch": "Rejouer",
+    "waitingRematch": "L'hôte peut relancer une manche avec les mêmes réglages.",
+    "caughtBy": "attrapé par {name}",
+    "caughtByZone": "attrapé (hors zone)",
+    "free": "jamais attrapé",
+    "breakdown": {
+      "survival": "survie +{n}",
+      "neverCaught": "jamais attrapé +{n}",
+      "catches": "prises +{n}",
+      "teamBonus": "équipe +{n}"
+    }
   },
   "connection": {
     "offline": "Connexion perdue… reconnexion en cours",

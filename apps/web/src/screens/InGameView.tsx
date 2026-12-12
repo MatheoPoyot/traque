@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { GameStateView } from '@traque/shared';
+import { CatchPanel, CatchPrompt } from '../components/CatchPanel';
 import { ZoneAlert } from '../components/ZoneAlert';
 import { APP } from '../config';
 import { useCountdown } from '../hooks/useCountdown';
@@ -94,6 +95,10 @@ export function InGameView({ game }: { game: GameStateView }) {
       <button className="map-fab map-fab-bottom" onClick={() => setRecenter((n) => n + 1)} aria-label={t('game.recenter')}>
         ◎
       </button>
+
+      {/* Chasseurs : annoncer une prise. Fuyard visé : confirmer ou contester. */}
+      {team === 'hunter' && playing && !hunterWaiting && <CatchPanel game={game} />}
+      {team === 'runner' && playing && <CatchPrompt game={game} />}
 
       {/* Les chasseurs attendent pendant que les fuyards se cachent. */}
       {hunterWaiting && (

@@ -55,7 +55,7 @@ DEV_MINUTE_MS=2000 pnpm dev   # 1 minute de jeu = 2 secondes (jamais en producti
 - [x] 2. Carte, partage de position, visibilité côté serveur
 - [x] 3. Minuteries : avance, pings, fin de manche
 - [x] 4. Zone, hors zone, rétrécissement
-- [ ] 5. Prises, score, écran de fin
+- [x] 5. Prises, score, écran de fin
 - [ ] 6. Radio d'équipe, alertes, Web Push
 - [ ] 7. PWA : installation, mode cachette, wake lock
 - [ ] 8. Démo contre des bots, tutoriel, classement, replay

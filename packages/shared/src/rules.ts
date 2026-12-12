@@ -136,3 +136,15 @@ export function shrinkDiameter(startM: number, finalM: number, step: number, tot
   if (totalSteps <= 0) return startM;
   return Math.round(startM - ((startM - finalM) * step) / totalSteps);
 }
+
+// ---------------------------------------------------------------------------
+// Prises
+// ---------------------------------------------------------------------------
+
+/** Sans réponse du fuyard au bout d'1 min, la prise annoncée est validée. */
+export const CATCH_CONFIRM_MIN = 1;
+/**
+ * Après une contestation, le même chasseur doit attendre 20 s avant de
+ * ré-annoncer la même personne (évite de « spammer » un fuyard).
+ */
+export const CATCH_RETRY_COOLDOWN_MIN = 1 / 3;

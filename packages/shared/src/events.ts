@@ -119,6 +119,8 @@ export interface GameStateView {
   /** Prochaine zone (affichée en pointillés) et heure du rétrécissement. */
   nextZone: Circle | null;
   nextShrinkAt: number | null;
+  /** Prises en attente de confirmation (visibles par les chasseurs et par le fuyard concerné). */
+  pendingCatches: PendingCatchView[];
   /** Délais hors zone avant d'être visible / attrapé (ms). */
   outOfZoneExposeMs: number;
   outOfZoneCatchMs: number;
@@ -129,7 +131,47 @@ export interface GameResult {
   /** `all_caught` : tous les fuyards attrapés ; `time` : fin du temps. */
   reason: 'all_caught' | 'time';
   endedAt: number;
+  /** Points de chaque joueur, du meilleur au moins bon. */
+  scores: PlayerScore[];
+  /** Toutes les prises de la manche, dans l'ordre. */
+  catches: CatchView[];
 }
+
+/** Détail des points d'un joueur (voir packages/shared/src/scoring.ts). */
+export interface PlayerScore {
+  playerId: string;
+  total: number;
+  /** Fuyard : +1 toutes les 3 min passées libres. */
+  survival: number;
+  /** Fuyard : +10 s'il n'a jamais été attrapé. */
+  neverCaught: number;
+  /** Chasseur : +3 par prise. */
+  catches: number;
+  /** Chasseur : +10 si tous les fuyards ont été éliminés. */
+  teamBonus: number;
+}
+
+export interface CatchView {
+  runnerId: string;
+  /** Identifiant du chasseur, ou `zone` (resté trop longtemps hors zone). */
+  by: string;
+  at: number;
+}
+
+/** Prise annoncée par un chasseur, en attente de la réponse du fuyard. */
+export interface PendingCatchView {
+  id: string;
+  hunterId: string;
+  targetId: string;
+  createdAt: number;
+  /** Sans réponse à cette heure-là, la prise est validée. */
+  expiresAt: number;
+}
+
+/** Événements ponctuels (pour les messages « Rémi a été attrapé par Hugo »). */
+export type GameEvent =
+  | { kind: 'caught'; runnerId: string; by: string; at: number }
+  | { kind: 'catch_contested'; runnerId: string; hunterId: string; at: number };
 
 /**
  * Un ping : photo des positions des fuyards à un instant donné.
@@ -153,6 +195,10 @@ export type ErrorCode =
   | 'zone_missing'
   | 'not_playing'
   | 'position_rejected'
+  | 'invalid_target'
+  | 'catch_pending'
+  | 'catch_cooldown'
+  | 'not_allowed'
   | 'rate_limited'
   | 'internal';
 
@@ -193,6 +239,14 @@ export const clientSchemas = {
   }),
   /** L'appli passe en arrière-plan (`true`) ou revient au premier plan (`false`). */
   'loc:background': z.object({ background: z.boolean() }),
+  /** Chasseur : « J'ai attrapé X ». */
+  'catch:claim': z.object({ targetId: z.string().min(1).max(64) }),
+  /** Fuyard visé : confirme (`accept: true`) ou conteste la prise. */
+  'catch:respond': z.object({ catchId: z.string().min(1).max(64), accept: z.boolean() }),
+  /** Chasseur : annule sa propre annonce de prise (erreur de personne…). */
+  'catch:cancel': z.object({ catchId: z.string().min(1).max(64) }),
+  /** Hôte, en fin de manche : rejouer avec les mêmes paramètres. */
+  'game:rematch': z.object({}),
 } as const;
 
 export type ClientEventName = keyof typeof clientSchemas;
@@ -212,6 +266,10 @@ export interface ClientAckData {
   'game:start': undefined;
   'loc:update': undefined;
   'loc:background': undefined;
+  'catch:claim': { catchId: string };
+  'catch:respond': undefined;
+  'catch:cancel': undefined;
+  'game:rematch': undefined;
 }
 
 // ---------------------------------------------------------------------------
@@ -230,6 +288,8 @@ export interface ServerToClientEvents {
    * `full: true` = liste complète (remplace tout) ; sinon mise à jour partielle.
    */
   'pos:live': (payload: { full: boolean; positions: PositionView[] }) => void;
+  /** Événement ponctuel de la partie (prise, contestation…). */
+  'game:event': (event: GameEvent) => void;
   /** Nouveau ping (chasseurs et spectateurs seulement). */
   'ping:snapshot': (ping: PingSnapshot) => void;
   /** Le joueur a été retiré de la partie (ex. la partie a été supprimée). */

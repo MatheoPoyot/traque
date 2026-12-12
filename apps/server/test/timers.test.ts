@@ -78,7 +78,7 @@ describe('minuteries (logique pure)', () => {
     room.tick(T0);
     expect(room.tick(T0 + 5 * MIN)).toEqual(['ended']);
     expect(room.phase).toBe('ended');
-    expect(room.result).toEqual({ winner: 'runners', reason: 'time', endedAt: T0 + 5 * MIN });
+    expect(room.result).toMatchObject({ winner: 'runners', reason: 'time', endedAt: T0 + 5 * MIN });
     expect(room.isRunning()).toBe(false);
   });
 

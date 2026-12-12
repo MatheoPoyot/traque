@@ -17,6 +17,8 @@ const mk = (id: string, team: Player['team'], extra: Partial<Player> = {}): Play
   exposed: false,
   outOfZoneSince: null,
   track: [],
+  startTeam: team,
+  left: false,
   ...extra,
 });
 
