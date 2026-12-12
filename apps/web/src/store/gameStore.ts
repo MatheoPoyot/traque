@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { GameStateView, PositionView, Profile } from '@traque/shared';
+import type { GameStateView, PingSnapshot, PositionView, Profile } from '@traque/shared';
 import type { LocationErrorKind, LocationFix } from '../location';
 import { loadProfile } from '../lib/device';
 
@@ -18,6 +18,9 @@ interface GameStore {
   positions: Record<string, PositionView>;
   /** Ma position GPS locale (affichée tout de suite, même avant l'aller-retour serveur). */
   myFix: LocationFix | null;
+  /** Dernier ping reçu (chasseurs et spectateurs seulement). */
+  lastPing: PingSnapshot | null;
+  setLastPing: (p: PingSnapshot) => void;
   locationError: LocationErrorKind | null;
   setProfile: (p: Profile) => void;
   applyPositions: (full: boolean, list: PositionView[]) => void;
@@ -36,6 +39,8 @@ export const useGameStore = create<GameStore>((set) => ({
   clockOffset: 0,
   positions: {},
   myFix: null,
+  lastPing: null,
+  setLastPing: (lastPing) => set({ lastPing }),
   locationError: null,
   setProfile: (profile) => set({ profile }),
   applyPositions: (full, list) =>
@@ -56,8 +61,9 @@ export const useGameStore = create<GameStore>((set) => ({
             clockOffset: game.serverNow - Date.now(),
             // Nouvelle partie : on oublie les positions de l'ancienne.
             positions: s.game?.code === game.code ? s.positions : {},
+            lastPing: s.game?.code === game.code ? s.lastPing : null,
           }
-        : { game: null, positions: {} },
+        : { game: null, positions: {}, lastPing: null },
     ),
 }));
 

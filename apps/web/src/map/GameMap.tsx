@@ -1,13 +1,13 @@
 import { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import { Circle, Marker, Tooltip, useMap } from 'react-leaflet';
-import type { GameStateView, PositionView } from '@traque/shared';
+import type { GameStateView, PingSnapshot, PositionView } from '@traque/shared';
 import { t } from '../i18n';
 import type { LocationFix } from '../location';
 import { formatAgo } from '../lib/format';
-import { serverNow } from '../store/gameStore';
+import { useServerNow } from '../hooks/useCountdown';
 import { BaseMap, FALLBACK_CENTER } from './BaseMap';
-import { playerIcon } from './markers';
+import { pingIcon, playerIcon } from './markers';
 
 /** Au-delà de 30 s sans nouvelle position, un coéquipier est affiché en grisé. */
 const STALE_MS = 30_000;
@@ -47,11 +47,14 @@ function AutoCenter({
 export function GameMap({
   game,
   positions,
+  ping,
   me,
   recenterSignal,
 }: {
   game: GameStateView;
   positions: Record<string, PositionView>;
+  /** Dernier ping (reçu seulement par les chasseurs et spectateurs). */
+  ping: PingSnapshot | null;
   me: LocationFix | null;
   recenterSignal: number;
 }) {
@@ -61,7 +64,11 @@ export function GameMap({
     : me
       ? [me.lat, me.lng]
       : (FALLBACK_CENTER as [number, number]);
-  const now = serverNow();
+  // Rafraîchi toutes les 5 s : suffisant pour les âges affichés (« il y a 2 min »).
+  const now = useServerNow(5000);
+  // Un ping s'estompe sur 2 intervalles de ping (minimum 35 % d'opacité).
+  const fadeMs = (game.settings.pingIntervalMin ?? 5) * game.minuteMs * 2;
+  const playersById = new Map(game.players.map((p) => [p.id, p]));
 
   return (
     <BaseMap center={center} zoom={16} className="game-map">
@@ -73,6 +80,26 @@ export function GameMap({
           pathOptions={{ color: '#FF2D2D', weight: 4, fillOpacity: 0, interactive: false }}
         />
       )}
+
+      {ping?.positions.map((pos) => {
+        const p = playersById.get(pos.id);
+        // Inutile d'afficher le ping d'un fuyard qu'on voit déjà en direct.
+        if (!p || positions[pos.id]) return null;
+        const age = now - pos.at;
+        return (
+          <Marker
+            key={`ping-${pos.id}`}
+            position={[pos.lat, pos.lng]}
+            icon={pingIcon({
+              avatar: p.avatar,
+              color: p.color,
+              name: p.name,
+              ageLabel: age < 10_000 ? t('game.justNow') : t('game.ago', { time: formatAgo(age) }),
+              opacity: Math.max(0.35, 1 - age / fadeMs),
+            })}
+          />
+        );
+      })}
 
       {game.players.map((p) => {
         const isMe = p.id === game.youId;

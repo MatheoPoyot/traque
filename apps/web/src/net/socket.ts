@@ -86,6 +86,7 @@ export function startConnection(): void {
   socket.on('pos:live', ({ full, positions }) => {
     useGameStore.getState().applyPositions(full, positions);
   });
+  socket.on('ping:snapshot', (ping) => useGameStore.getState().setLastPing(ping));
   socket.on('game:closed', () => {
     setCurrentGame(null);
     useGameStore.getState().setGame(null);

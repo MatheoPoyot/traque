@@ -35,7 +35,7 @@ export async function startTestServer() {
       this.t += ms;
     },
   };
-  const built = await buildApp({ now: () => clock.t });
+  const built = await buildApp({ now: () => clock.t, autoTick: false });
   await built.app.listen({ port: 0, host: '127.0.0.1' });
   const port = (built.app.server.address() as AddressInfo).port;
   const clients: TestClient[] = [];

@@ -32,7 +32,7 @@ test('partie à 4 joueurs : lobby, lancement, positions filtrées par équipe', 
   await expect(start).toBeEnabled();
   await start.click();
 
-  // --- Les chasseurs attendent derrière l'écran de compte à rebours.
+  // --- Les chasseurs attendent derrière l'écran de compte à rebours (avance : 3 min = 6 s).
   await expect(host.page.getByText('Les fuyards se cachent…')).toBeVisible();
   await expect(remi.page.getByTestId('hud-timer')).toBeVisible();
 

@@ -12,3 +12,13 @@ export function useCountdown(endsAt: number | null): number {
   }, [endsAt]);
   return left;
 }
+
+/** Heure du serveur, rafraîchie toutes les `everyMs` (pour afficher des âges : « il y a 2 min »). */
+export function useServerNow(everyMs: number): number {
+  const [now, setNow] = useState(serverNow);
+  useEffect(() => {
+    const id = setInterval(() => setNow(serverNow()), everyMs);
+    return () => clearInterval(id);
+  }, [everyMs]);
+  return now;
+}

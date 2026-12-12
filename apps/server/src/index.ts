@@ -1,7 +1,8 @@
 import { buildApp } from './app';
 import { config } from './config';
 
-const { app, games } = await buildApp({ logger: true, corsOrigins: [config.publicUrl] });
+const { app, games } = await buildApp({ logger: true, corsOrigins: [config.publicUrl], minuteMs: config.minuteMs });
+if (config.minuteMs !== 60_000) app.log.warn(`⚠️ Temps accéléré : 1 minute de jeu = ${config.minuteMs} ms`);
 
 // Ménage régulier des parties abandonnées (toutes les 10 minutes).
 setInterval(() => {

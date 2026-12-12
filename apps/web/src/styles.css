@@ -1053,3 +1053,85 @@ input[type='range']::-moz-range-thumb {
 .pin-tooltip::before {
   display: none;
 }
+
+/* Compte à rebours avant le prochain ping */
+.hud-chip {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(14, 14, 16, 0.88);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.hud-chip-time {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.alert-ping {
+  background: var(--text);
+  color: var(--bg);
+  border: 0;
+  animation: toast-in 0.2s ease-out;
+}
+
+/* Marqueur de ping : cercle en pointillés, s'estompe avec l'âge */
+.ping-pin {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 3px dashed var(--c);
+  background: rgba(14, 14, 16, 0.55);
+  display: grid;
+  place-items: center;
+}
+
+.ping-pin::before {
+  content: '';
+  position: absolute;
+  inset: -16px;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--c) 35%, transparent), transparent 70%);
+  z-index: -1;
+}
+
+/* Écran de fin */
+.ended {
+  justify-content: center;
+  background:
+    repeating-linear-gradient(-62deg, transparent 0 38px, color-mix(in srgb, var(--tc) 8%, transparent) 38px 46px);
+}
+
+.ended-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: auto;
+}
+
+.ended-winner {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-style: italic;
+  text-transform: uppercase;
+  font-size: clamp(3rem, 15vw, 5.5rem);
+  line-height: 0.9;
+  color: var(--tc);
+}
+
+.ended-you {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.6rem;
+  text-transform: uppercase;
+  margin: 8px 0 0;
+}

@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { isInsideCircle, type GameStateView } from '@traque/shared';
 import { APP } from '../config';
 import { useCountdown } from '../hooks/useCountdown';
@@ -8,14 +8,41 @@ import { formatCountdown } from '../lib/format';
 import { GameMap } from '../map/GameMap';
 import { useGameStore } from '../store/gameStore';
 
+/** Gros chiffres du temps restant (se met à jour tout seul). */
+function Countdown({ endsAt, className, testId }: { endsAt: number | null; className?: string; testId?: string }) {
+  const left = useCountdown(endsAt);
+  return (
+    <span className={className} data-testid={testId}>
+      {endsAt ? formatCountdown(left) : '--:--'}
+    </span>
+  );
+}
+
+/** Bandeau « Ping ! » affiché quelques secondes à chaque nouveau ping. */
+function usePingFlash(lastPingAt: number | null): boolean {
+  const [flash, setFlash] = useState(false);
+  const previous = useRef(lastPingAt);
+  useEffect(() => {
+    if (lastPingAt && lastPingAt !== previous.current) {
+      setFlash(true);
+      const id = setTimeout(() => setFlash(false), 5000);
+      previous.current = lastPingAt;
+      return () => clearTimeout(id);
+    }
+    previous.current = lastPingAt;
+  }, [lastPingAt]);
+  return flash;
+}
+
 /** Vue pendant la manche : carte plein écran + informations par-dessus. */
 export function InGameView({ game }: { game: GameStateView }) {
   const me = game.players.find((p) => p.id === game.youId);
   const positions = useGameStore((s) => s.positions);
+  const lastPing = useGameStore((s) => s.lastPing);
   const myFix = useGameStore((s) => s.myFix);
   const locationError = useGameStore((s) => s.locationError);
-  const left = useCountdown(game.phaseEndsAt);
   const [recenter, setRecenter] = useState(0);
+  const pingFlash = usePingFlash(game.lastPingAt);
 
   const playing = me?.status === 'active';
   useLocationSharing(playing);
@@ -29,7 +56,7 @@ export function InGameView({ game }: { game: GameStateView }) {
 
   return (
     <main className="map-screen" style={{ '--tc': teamColor } as CSSProperties}>
-      <GameMap game={game} positions={positions} me={myFix} recenterSignal={recenter} />
+      <GameMap game={game} positions={positions} ping={lastPing} me={myFix} recenterSignal={recenter} />
 
       <header className="hud">
         <div className="hud-card">
@@ -39,12 +66,22 @@ export function InGameView({ game }: { game: GameStateView }) {
           </span>
           <span className="hud-phase">{game.phase === 'headstart' ? t('game.phaseHeadstart') : t('game.phaseHunt')}</span>
         </div>
-        <div className="hud-card hud-timer" data-testid="hud-timer">
-          {game.phaseEndsAt ? formatCountdown(left) : '--:--'}
+        <div className="hud-card hud-timer">
+          <Countdown endsAt={game.phaseEndsAt} testId="hud-timer" />
         </div>
       </header>
 
       <div className="hud-alerts">
+        {game.phase === 'hunt' && game.nextPingAt && (
+          <div className="hud-chip" data-testid="next-ping">
+            📡 {t('game.nextPing')} <Countdown endsAt={game.nextPingAt} className="hud-chip-time" />
+          </div>
+        )}
+        {pingFlash && (
+          <div className="alert alert-ping" role="status">
+            📡 {team === 'hunter' ? t('game.pingHunter') : t('game.pingRunner')}
+          </div>
+        )}
         {outOfZone && <div className="alert alert-danger">⚠️ {t('game.outOfZone')}</div>}
         {locationError && <div className="alert alert-warn">{t(`game.locationErrors.${locationError}`)}</div>}
         {!myFix && !locationError && playing && <div className="alert">{t('game.waitingGps')}</div>}
@@ -59,7 +96,7 @@ export function InGameView({ game }: { game: GameStateView }) {
         <div className="wait-overlay">
           <p className="label">{t('game.phaseHeadstart')}</p>
           <h1 className="screen-title">{t('game.headstartHunter')}</h1>
-          <div className="countdown">{formatCountdown(left)}</div>
+          <Countdown endsAt={game.phaseEndsAt} className="countdown" />
           <p className="muted">{t('game.headstartHunterSub')}</p>
         </div>
       )}

@@ -111,13 +111,27 @@
     "recenter": "Me recentrer",
     "signalLost": "signal perdu",
     "ago": "il y a {time}",
+    "justNow": "à l'instant",
     "locationErrors": {
       "denied": "Localisation refusée. Autorise-la dans les réglages du navigateur pour jouer.",
       "unavailable": "Position introuvable. Va dehors ou active le GPS.",
       "timeout": "Le GPS met du temps à répondre…",
       "unsupported": "Ce navigateur ne permet pas la géolocalisation."
     },
-    "waitingGps": "Recherche du GPS…"
+    "waitingGps": "Recherche du GPS…",
+    "nextPing": "Prochain ping",
+    "pingHunter": "Ping ! Positions des fuyards mises à jour.",
+    "pingRunner": "Ping ! Les chasseurs viennent de voir ta position."
+  },
+  "ended": {
+    "title": "Fin de la manche",
+    "huntersWin": "Les chasseurs gagnent",
+    "runnersWin": "Les fuyards gagnent",
+    "reasonTime": "Le temps est écoulé : les fuyards encore libres l'emportent.",
+    "reasonAllCaught": "Tous les fuyards ont été attrapés.",
+    "youWon": "Bravo, tu as gagné ! 🏆",
+    "youLost": "Perdu… revanche ?",
+    "home": "Retour à l'accueil"
   },
   "connection": {
     "offline": "Connexion perdue… reconnexion en cours",

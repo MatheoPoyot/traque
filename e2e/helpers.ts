@@ -35,7 +35,34 @@ export async function newPlayer(browser: Browser, name: string, pos = CENTER): P
   };
 }
 
-/** Noms affichés sur les marqueurs de la carte. */
+/** Noms affichés sur les marqueurs EN DIRECT de la carte. */
 export async function visiblePins(page: Page): Promise<string[]> {
-  return (await page.locator('.leaflet-marker-pane .pin-name').allTextContents()).sort();
+  return (await page.locator('.leaflet-marker-pane .pin .pin-name').allTextContents()).sort();
+}
+
+/** Noms affichés sur les marqueurs de PING (« Rémi · il y a 4 s » → « Rémi »). */
+export async function pingPins(page: Page): Promise<string[]> {
+  const texts = await page.locator('.leaflet-marker-pane .ping-pin .pin-name').allTextContents();
+  return texts.map((t) => t.split(' · ')[0]!).sort();
+}
+
+/** Crée une partie (l'hôte est chasseur) et fait rejoindre les autres. Renvoie le code. */
+export async function setupGame(
+  host: FakePlayer,
+  others: { player: FakePlayer; team: 'Chasseur' | 'Fuyard' }[],
+  tweak?: (page: Page) => Promise<void>,
+): Promise<string> {
+  await host.page.getByRole('button', { name: 'Créer une partie' }).click();
+  await host.page.getByRole('button', { name: /^Chasseur/ }).click();
+  await host.page.locator('.zone-picker path.leaflet-interactive').waitFor();
+  if (tweak) await tweak(host.page);
+  await host.page.getByRole('button', { name: 'Créer la partie' }).click();
+  const code = (await host.page.getByTestId('game-code').textContent())!.trim();
+  for (const { player, team } of others) {
+    await player.page.goto(`/j/${code}`);
+    await player.page.getByRole('button', { name: new RegExp(`^${team}`) }).click();
+    await player.page.getByRole('button', { name: 'Rejoindre la partie' }).click();
+    await player.page.getByRole('button', { name: 'Je suis prêt' }).click();
+  }
+  return code;
 }

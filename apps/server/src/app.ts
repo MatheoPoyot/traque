@@ -9,12 +9,16 @@ export interface AppOptions {
   logger?: boolean;
   /** Horloge (remplaçable dans les tests pour simuler le temps qui passe). */
   now?: () => number;
+  /** Durée d'une « minute » de jeu en ms (par défaut 60 000). */
+  minuteMs?: number;
+  /** Faux = pas de tic automatique (les tests appellent `tick()` eux-mêmes). */
+  autoTick?: boolean;
 }
 
 /** Construit le serveur HTTP (Fastify) + WebSocket (Socket.IO), sans le démarrer. */
 export async function buildApp(opts: AppOptions = {}) {
   const app = Fastify({ logger: opts.logger ?? false });
-  const games = new GameManager();
+  const games = new GameManager(opts.minuteMs);
 
   app.get('/api/health', async () => ({ ok: true, games: games.size }));
 
@@ -24,11 +28,16 @@ export async function buildApp(opts: AppOptions = {}) {
     // Petits messages seulement (positions, chat). On limite la taille pour éviter les abus.
     maxHttpBufferSize: 200_000,
   });
-  registerSocket(io, games, opts.now);
+  const { tick } = registerSocket(io, games, opts.now);
+
+  // Le « tic » : toutes les secondes, le serveur fait avancer les parties en cours.
+  const ticker = opts.autoTick === false ? null : setInterval(tick, 1000);
+  ticker?.unref();
 
   app.addHook('onClose', async () => {
+    if (ticker) clearInterval(ticker);
     await io.close();
   });
 
-  return { app, io, games };
+  return { app, io, games, tick };
 }

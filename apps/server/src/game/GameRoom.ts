@@ -4,6 +4,8 @@ import {
   pickTeamForRandom,
   teamProblems,
   type GamePhase,
+  type GameResult,
+  type PingSnapshot,
   type GameSettings,
   type GameStateView,
   LOCATION_MIN_INTERVAL_MS,
@@ -18,6 +20,9 @@ import {
 import { GameError } from './errors';
 import { INTERVAL_TOLERANCE_MS, checkFix, type Fix, type FixVerdict } from './location';
 import { canSeeLive, canSeeSignal, toPositionView } from './visibility';
+
+/** Ce qui peut se passer lors d'un « tic » de l'horloge du serveur. */
+export type TickEvent = 'phase' | 'ping' | 'ended';
 
 /** Joueur tel que le SERVEUR le connaît (contient des données privées). */
 export interface Player {
@@ -56,6 +61,11 @@ export class GameRoom {
   readonly players = new Map<string, Player>();
   phaseStartedAt: number | null = null;
   phaseEndsAt: number | null = null;
+  /** Prochain ping prévu (ms) pendant la chasse. */
+  nextPingAt: number | null = null;
+  /** Dernier ping pris (positions des fuyards à cet instant). */
+  lastPing: PingSnapshot | null = null;
+  result: GameResult | null = null;
   /** Dernière activité (sert au ménage des parties abandonnées). */
   lastActivityAt: number;
 
@@ -63,6 +73,11 @@ export class GameRoom {
     readonly code: string,
     public settings: GameSettings,
     readonly createdAt: number,
+    /**
+     * Durée d'une « minute » de jeu, en ms. 60 000 en vrai ; on peut la raccourcir
+     * pour les tests et le développement (ex. 1 000 = une minute dure une seconde).
+     */
+    readonly minuteMs = 60_000,
   ) {
     this.lastActivityAt = createdAt;
   }
@@ -196,10 +211,82 @@ export class GameRoom {
     if ([...this.players.values()].some((p) => !p.ready)) throw new GameError('players_not_ready');
     if (this.settings.zone.enabled && !this.settings.zone.center) throw new GameError('zone_missing');
 
-    // Les minuteries (pings, fin de manche…) arrivent à l'étape 3.
     this.phase = 'headstart';
     this.phaseStartedAt = now;
-    this.phaseEndsAt = now + this.settings.headStartMin * 60_000;
+    this.phaseEndsAt = now + this.settings.headStartMin * this.minuteMs;
+    // Remarque : si l'avance est de 0 min, la chasse commence au « tic » suivant,
+    // que la couche réseau déclenche juste après le lancement.
+  }
+
+  // -------------------------------------------------------------------------
+  // Minuteries : appelées par le serveur toutes les secondes (« tic »)
+  // -------------------------------------------------------------------------
+
+  /**
+   * Fait avancer la partie dans le temps. Renvoie ce qui s'est passé, pour que la
+   * couche réseau prévienne les joueurs. Le serveur est le SEUL à décider du temps :
+   * les téléphones ne font qu'afficher les heures qu'on leur envoie.
+   */
+  tick(now: number): TickEvent[] {
+    const events: TickEvent[] = [];
+
+    // 1. Fin de l'avance des fuyards → début de la chasse.
+    if (this.phase === 'headstart' && this.phaseEndsAt !== null && now >= this.phaseEndsAt) {
+      // On part de l'heure PRÉVUE (et non de `now`) pour ne pas accumuler de retard.
+      const huntStart = this.phaseEndsAt;
+      this.phase = 'hunt';
+      this.phaseStartedAt = huntStart;
+      this.phaseEndsAt = huntStart + this.settings.durationMin * this.minuteMs;
+      // Premier ping dès le début de la chasse, pour donner une piste aux chasseurs.
+      this.nextPingAt = this.settings.pingIntervalMin !== null ? huntStart : null;
+      events.push('phase');
+    }
+
+    if (this.phase !== 'hunt' || this.phaseEndsAt === null) return events;
+
+    // 2. Pings.
+    if (this.nextPingAt !== null && now >= this.nextPingAt && this.nextPingAt < this.phaseEndsAt) {
+      this.takePing(now);
+      const interval = this.settings.pingIntervalMin! * this.minuteMs;
+      // Si le serveur a pris du retard (ex. redémarrage), on ne rattrape pas les pings
+      // manqués : on passe directement au prochain créneau dans le futur.
+      while (this.nextPingAt <= now) this.nextPingAt += interval;
+      if (this.nextPingAt >= this.phaseEndsAt) this.nextPingAt = null;
+      events.push('ping');
+    }
+
+    // 3. Victoire.
+    if (this.activeRunners().length === 0) {
+      this.end('hunters', 'all_caught', now);
+      events.push('ended');
+    } else if (now >= this.phaseEndsAt) {
+      this.end('runners', 'time', this.phaseEndsAt);
+      events.push('ended');
+    }
+    return events;
+  }
+
+  activeRunners(): Player[] {
+    return [...this.players.values()].filter((p) => p.team === 'runner' && p.status === 'active');
+  }
+
+  /** Prend une « photo » des positions des fuyards encore en jeu. */
+  takePing(now: number): PingSnapshot {
+    const positions: PositionView[] = [];
+    for (const runner of this.activeRunners()) {
+      const view = toPositionView(runner);
+      if (view) positions.push(view);
+    }
+    this.lastPing = { takenAt: now, positions };
+    return this.lastPing;
+  }
+
+  private end(winner: GameResult['winner'], reason: GameResult['reason'], at: number): void {
+    this.phase = 'ended';
+    this.phaseStartedAt = at;
+    this.phaseEndsAt = null;
+    this.nextPingAt = null;
+    this.result = { winner, reason, endedAt: at };
   }
 
   // -------------------------------------------------------------------------
@@ -282,6 +369,10 @@ export class GameRoom {
       serverNow: now,
       phaseStartedAt: this.phaseStartedAt,
       phaseEndsAt: this.phaseEndsAt,
+      nextPingAt: this.nextPingAt,
+      lastPingAt: this.lastPing?.takenAt ?? null,
+      minuteMs: this.minuteMs,
+      result: this.result,
     };
   }
 

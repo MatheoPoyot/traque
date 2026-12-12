@@ -3,6 +3,7 @@ import { Navigate, useParams } from 'react-router';
 import { t } from '../i18n';
 import { call } from '../net/socket';
 import { useGameStore } from '../store/gameStore';
+import { EndedView } from './EndedView';
 import { InGameView } from './InGameView';
 import { LobbyView } from './LobbyView';
 
@@ -30,5 +31,7 @@ export function GameScreen() {
       </main>
     );
   }
-  return game.phase === 'lobby' ? <LobbyView game={game} /> : <InGameView game={game} />;
+  if (game.phase === 'lobby') return <LobbyView game={game} />;
+  if (game.phase === 'ended') return <EndedView game={game} />;
+  return <InGameView game={game} />;
 }

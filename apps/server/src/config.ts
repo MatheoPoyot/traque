@@ -15,4 +15,9 @@ export const config = {
   publicUrl: process.env.PUBLIC_URL ?? 'http://localhost:5173',
   /** Parties sans aucun joueur connecté supprimées de la mémoire au bout de ce délai. */
   idleGameMs: int('IDLE_GAME_MINUTES', 6 * 60) * 60_000,
+  /**
+   * DÉVELOPPEMENT UNIQUEMENT : durée d'une « minute » de jeu en ms.
+   * Ex. DEV_MINUTE_MS=2000 → une partie de 5 min dure 10 secondes. Ne pas utiliser en production.
+   */
+  minuteMs: int('DEV_MINUTE_MS', 60_000),
 };

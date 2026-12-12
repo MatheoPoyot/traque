@@ -5,11 +5,14 @@ import { GameRoom } from './GameRoom';
 export class GameManager {
   private readonly games = new Map<string, GameRoom>();
 
+  /** @param minuteMs durée d'une « minute » de jeu (raccourcie en test/dév). */
+  constructor(private readonly minuteMs = 60_000) {}
+
   create(settings: GameSettings, now: number): GameRoom {
     // On tire un code jusqu'à en trouver un libre (collision quasi impossible).
     let code = generateGameCode();
     while (this.games.has(code)) code = generateGameCode();
-    const room = new GameRoom(code, settings, now);
+    const room = new GameRoom(code, settings, now, this.minuteMs);
     this.games.set(code, room);
     return room;
   }

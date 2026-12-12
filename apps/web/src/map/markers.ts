@@ -34,3 +34,16 @@ export function playerIcon(o: PinOptions): L.DivIcon {
   }
   return icon;
 }
+
+/**
+ * Marqueur de PING (position d'un fuyard au moment du ping) : cercle en pointillés,
+ * qui s'estompe avec l'âge. Pas de cache : le texte de l'âge change.
+ */
+export function pingIcon(o: { avatar: string; color: string; name: string; ageLabel: string; opacity: number }): L.DivIcon {
+  return L.divIcon({
+    className: 'pin-wrap',
+    html: `<div class="ping-pin" style="--c:${o.color};opacity:${o.opacity.toFixed(2)}"><span class="pin-avatar">${escapeHtml(o.avatar)}</span><span class="pin-name">${escapeHtml(o.name)} · ${escapeHtml(o.ageLabel)}</span></div>`,
+    iconSize: [44, 44],
+    iconAnchor: [22, 22],
+  });
+}

@@ -100,6 +100,30 @@ export interface GameStateView {
   /** Début de la phase actuelle et fin prévue (ms, heure du serveur). */
   phaseStartedAt: number | null;
   phaseEndsAt: number | null;
+  /** Prochain ping (ms, heure du serveur) ; `null` si pings désactivés ou hors chasse. */
+  nextPingAt: number | null;
+  /** Dernier ping (tout le monde le sait, mais seuls les chasseurs reçoivent les positions). */
+  lastPingAt: number | null;
+  /** Durée d'une « minute » de jeu en ms (60 000 en vrai ; plus court en test). */
+  minuteMs: number;
+  /** Résultat, une fois la manche terminée. */
+  result: GameResult | null;
+}
+
+export interface GameResult {
+  winner: 'hunters' | 'runners';
+  /** `all_caught` : tous les fuyards attrapés ; `time` : fin du temps. */
+  reason: 'all_caught' | 'time';
+  endedAt: number;
+}
+
+/**
+ * Un ping : photo des positions des fuyards à un instant donné.
+ * Envoyé UNIQUEMENT aux chasseurs (et aux spectateurs).
+ */
+export interface PingSnapshot {
+  takenAt: number;
+  positions: PositionView[];
 }
 
 export type ErrorCode =
@@ -192,6 +216,8 @@ export interface ServerToClientEvents {
    * `full: true` = liste complète (remplace tout) ; sinon mise à jour partielle.
    */
   'pos:live': (payload: { full: boolean; positions: PositionView[] }) => void;
+  /** Nouveau ping (chasseurs et spectateurs seulement). */
+  'ping:snapshot': (ping: PingSnapshot) => void;
   /** Le joueur a été retiré de la partie (ex. la partie a été supprimée). */
   'game:closed': (reason: 'host_left' | 'expired') => void;
 }

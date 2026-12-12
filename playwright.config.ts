@@ -10,21 +10,25 @@ export default defineConfig({
   reporter: 'list',
   use: {
     ...devices['Pixel 7'],
-    baseURL: 'http://localhost:5173',
+    baseURL: 'http://localhost:5174',
     trace: 'off',
     // Chemin vers un Chromium déjà installé (optionnel, ex. dans un conteneur).
     launchOptions: process.env.PW_CHROMIUM_PATH ? { executablePath: process.env.PW_CHROMIUM_PATH } : {},
   },
+  // Serveur et site DÉDIÉS aux tests (ports 3101 / 5174), en temps accéléré :
+  // 1 minute de jeu = 2 secondes. Ainsi une manche de 5 min dure 10 s.
   webServer: [
     {
-      command: 'pnpm --filter @traque/server dev',
-      url: 'http://127.0.0.1:3100/api/health',
-      reuseExistingServer: true,
+      command: 'pnpm --filter @traque/server exec tsx src/index.ts',
+      env: { PORT: '3101', DEV_MINUTE_MS: '2000' },
+      url: 'http://127.0.0.1:3101/api/health',
+      reuseExistingServer: false,
     },
     {
-      command: 'pnpm --filter @traque/web dev',
-      url: 'http://localhost:5173',
-      reuseExistingServer: true,
+      command: 'pnpm --filter @traque/web exec vite --port 5174 --strictPort --bypass-lock',
+      env: { VITE_API_TARGET: 'http://127.0.0.1:3101' },
+      url: 'http://localhost:5174',
+      reuseExistingServer: false,
     },
   ],
 });

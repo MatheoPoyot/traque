@@ -12,7 +12,7 @@ import {
 import { GameError } from '../game/errors';
 import type { GameManager } from '../game/GameManager';
 import type { GameRoom, Player } from '../game/GameRoom';
-import { toPositionView } from '../game/visibility';
+import { receivesPings, toPositionView } from '../game/visibility';
 
 /** Données gardées sur chaque connexion WebSocket. */
 interface SocketData {
@@ -36,7 +36,11 @@ const MAX_EVENTS_PER_SECOND = 20;
  */
 export const playerRoom = (code: string, playerId: string) => `p:${code}:${playerId}`;
 
-export function registerSocket(io: TraqueServer, games: GameManager, now: () => number = Date.now): void {
+export function registerSocket(
+  io: TraqueServer,
+  games: GameManager,
+  now: () => number = Date.now,
+): { tick: () => void } {
   /** Envoie à chaque joueur connecté SA vue de la partie. */
   const broadcastState = (room: GameRoom) => {
     room.lastActivityAt = now();
@@ -46,10 +50,34 @@ export function registerSocket(io: TraqueServer, games: GameManager, now: () => 
     }
   };
 
-  /** Envoie à un joueur la liste complète des positions qu'il a le droit de voir. */
+  /** Envoie à un joueur la liste complète des positions qu'il a le droit de voir (+ le dernier ping). */
   const sendFullPositions = (room: GameRoom, playerId: string) => {
     if (!room.isRunning()) return;
-    io.to(playerRoom(room.code, playerId)).emit('pos:live', { full: true, positions: room.visiblePositionsFor(playerId) });
+    const target = io.to(playerRoom(room.code, playerId));
+    target.emit('pos:live', { full: true, positions: room.visiblePositionsFor(playerId) });
+    const player = room.players.get(playerId);
+    if (player && room.lastPing && receivesPings(player)) target.emit('ping:snapshot', room.lastPing);
+  };
+
+  /** Fait avancer une partie dans le temps et prévient les joueurs de ce qui a changé. */
+  const tickRoom = (room: GameRoom) => {
+    const events = room.tick(now());
+    if (events.length === 0) return;
+    broadcastState(room);
+    if (events.includes('phase')) {
+      // Changement de phase : chacun reçoit la liste complète (positions + dernier ping).
+      for (const p of room.players.values()) if (!p.isBot) sendFullPositions(room, p.id);
+    } else if (events.includes('ping') && room.lastPing) {
+      // Le ping (positions des fuyards) part UNIQUEMENT vers les chasseurs et spectateurs.
+      for (const p of room.players.values()) {
+        if (!p.isBot && receivesPings(p)) io.to(playerRoom(room.code, p.id)).emit('ping:snapshot', room.lastPing);
+      }
+    }
+  };
+
+  /** « Tic » global : appelé toutes les secondes pour toutes les parties en cours. */
+  const tick = () => {
+    for (const room of games.all()) if (room.isRunning()) tickRoom(room);
   };
 
   /** Envoie la nouvelle position de `mover` UNIQUEMENT aux joueurs autorisés à la voir. */
@@ -237,6 +265,7 @@ export function registerSocket(io: TraqueServer, games: GameManager, now: () => 
       const { room, player } = requireGame();
       room.start(player.id, now());
       broadcastState(room);
+      tickRoom(room); // avance de 0 min : la chasse commence immédiatement
       return undefined;
     });
 
@@ -273,4 +302,6 @@ export function registerSocket(io: TraqueServer, games: GameManager, now: () => 
       }
     });
   });
+
+  return { tick };
 }
