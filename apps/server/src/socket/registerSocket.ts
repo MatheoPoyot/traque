@@ -1,0 +1,240 @@
+import type { Server, Socket } from 'socket.io';
+import {
+  clientSchemas,
+  type Ack,
+  type ClientAckData,
+  type ClientEventName,
+  type ClientPayload,
+  type ClientToServerEvents,
+  type Profile,
+  type ServerToClientEvents,
+} from '@traque/shared';
+import { GameError } from '../game/errors';
+import type { GameManager } from '../game/GameManager';
+import type { GameRoom, Player } from '../game/GameRoom';
+
+/** Données gardées sur chaque connexion WebSocket. */
+interface SocketData {
+  deviceId?: string;
+  profile?: Profile;
+  /** Partie et joueur auxquels cette connexion est rattachée. */
+  gameCode?: string;
+  playerId?: string;
+}
+
+export type TraqueServer = Server<ClientToServerEvents, ServerToClientEvents, Record<string, never>, SocketData>;
+type TraqueSocket = Socket<ClientToServerEvents, ServerToClientEvents, Record<string, never>, SocketData>;
+
+/** Nombre maximum de messages par seconde et par connexion (anti-abus). */
+const MAX_EVENTS_PER_SECOND = 20;
+
+/**
+ * Chaque joueur a sa propre « room » Socket.IO. Cela permet d'envoyer à chacun
+ * un message personnalisé (filtré selon ce qu'il a le droit de voir),
+ * même s'il a plusieurs onglets ouverts.
+ */
+export const playerRoom = (code: string, playerId: string) => `p:${code}:${playerId}`;
+
+export function registerSocket(io: TraqueServer, games: GameManager, now: () => number = Date.now): void {
+  /** Envoie à chaque joueur connecté SA vue de la partie. */
+  const broadcastState = (room: GameRoom) => {
+    room.lastActivityAt = now();
+    for (const p of room.players.values()) {
+      if (p.isBot) continue;
+      io.to(playerRoom(room.code, p.id)).emit('game:state', room.viewFor(p.id, now()));
+    }
+  };
+
+  io.on('connection', (socket: TraqueSocket) => {
+    // --- Limitation de débit très simple : fenêtre glissante d'une seconde.
+    let windowStart = now();
+    let count = 0;
+    const allow = () => {
+      const t = now();
+      if (t - windowStart > 1000) {
+        windowStart = t;
+        count = 0;
+      }
+      return ++count <= MAX_EVENTS_PER_SECOND;
+    };
+
+    /**
+     * Enregistre un gestionnaire d'événement avec :
+     *  1. validation du contenu par le schéma Zod partagé ;
+     *  2. limitation de débit ;
+     *  3. conversion des erreurs en réponse `{ ok: false, error }`.
+     */
+    const on = <E extends ClientEventName>(
+      event: E,
+      handler: (payload: ClientPayload<E>) => ClientAckData[E],
+    ) => {
+      // Socket.IO a un typage très strict des écouteurs ; on passe par `any` ici
+      // car la validation réelle est faite juste en dessous par Zod.
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (socket as any).on(event, (raw: unknown, ack: unknown) => {
+        const reply = typeof ack === 'function' ? (ack as (r: Ack<ClientAckData[E]>) => void) : () => {};
+        if (!allow()) return reply({ ok: false, error: 'rate_limited' });
+        const parsed = clientSchemas[event].safeParse(raw);
+        if (!parsed.success) return reply({ ok: false, error: 'invalid_payload' });
+        try {
+          reply({ ok: true, data: handler(parsed.data as ClientPayload<E>) });
+        } catch (err) {
+          if (err instanceof GameError) return reply({ ok: false, error: err.code });
+          console.error(`[socket] erreur sur ${event}`, err);
+          reply({ ok: false, error: 'internal' });
+        }
+      });
+    };
+
+    // --- Fonctions utilitaires liées à cette connexion -----------------------
+
+    const requireSession = (): { deviceId: string; profile: Profile } => {
+      const { deviceId, profile } = socket.data;
+      if (!deviceId || !profile) throw new GameError('no_session');
+      return { deviceId, profile };
+    };
+
+    /** Partie + joueur de cette connexion (erreur si on n'est dans aucune partie). */
+    const requireGame = (): { room: GameRoom; player: Player } => {
+      const { gameCode, playerId } = socket.data;
+      const room = gameCode ? games.get(gameCode) : undefined;
+      const player = room && playerId ? room.players.get(playerId) : undefined;
+      if (!room || !player) throw new GameError('not_in_game');
+      return { room, player };
+    };
+
+    /** Rattache cette connexion à un joueur d'une partie. */
+    const attach = (room: GameRoom, player: Player) => {
+      if (socket.data.gameCode && socket.data.playerId) {
+        socket.leave(playerRoom(socket.data.gameCode, socket.data.playerId));
+      }
+      socket.data.gameCode = room.code;
+      socket.data.playerId = player.id;
+      socket.join(playerRoom(room.code, player.id));
+      player.connected = true;
+    };
+
+    /** Un appareil ne peut être que dans une partie à la fois : on quitte l'ancienne (si elle n'a pas commencé). */
+    const leaveOtherLobby = (deviceId: string, keepCode?: string) => {
+      const other = games.findByDevice(deviceId);
+      if (!other || other.code === keepCode || other.phase !== 'lobby') return;
+      const p = other.findByDevice(deviceId);
+      if (!p) return;
+      other.removePlayer(p.id);
+      io.in(playerRoom(other.code, p.id)).socketsLeave(playerRoom(other.code, p.id));
+      if (other.isEmpty()) games.delete(other.code);
+      else broadcastState(other);
+    };
+
+    // --- Événements ----------------------------------------------------------
+
+    on('session:hello', ({ deviceId, profile }) => {
+      socket.data.deviceId = deviceId;
+      socket.data.profile = profile;
+      // Si le joueur a changé de pseudo/couleur, on met à jour sa partie en cours.
+      const room = games.findByDevice(deviceId);
+      const player = room?.findByDevice(deviceId);
+      if (room && player && room.phase === 'lobby') {
+        player.profile = profile;
+        broadcastState(room);
+      }
+      return { serverNow: now() };
+    });
+
+    on('game:create', ({ settings, team }) => {
+      const { deviceId, profile } = requireSession();
+      leaveOtherLobby(deviceId);
+      const room = games.create(settings, now());
+      const player = room.addPlayer(deviceId, profile, team);
+      attach(room, player);
+      broadcastState(room);
+      return room.viewFor(player.id, now());
+    });
+
+    on('game:join', ({ code, team }) => {
+      const { deviceId, profile } = requireSession();
+      const room = games.get(code);
+      if (!room) throw new GameError('game_not_found');
+      leaveOtherLobby(deviceId, code);
+      const player = room.addPlayer(deviceId, profile, team);
+      attach(room, player);
+      broadcastState(room);
+      return room.viewFor(player.id, now());
+    });
+
+    on('game:resume', ({ code }) => {
+      const { deviceId } = requireSession();
+      const room = games.get(code);
+      const player = room?.findByDevice(deviceId);
+      if (!room || !player) throw new GameError('game_not_found');
+      attach(room, player);
+      broadcastState(room);
+      return room.viewFor(player.id, now());
+    });
+
+    on('game:leave', () => {
+      const { room, player } = requireGame();
+      socket.leave(playerRoom(room.code, player.id));
+      socket.data.gameCode = undefined;
+      socket.data.playerId = undefined;
+      if (room.phase === 'lobby') {
+        // Dans le lobby : le joueur est vraiment retiré (ses autres onglets aussi).
+        room.removePlayer(player.id);
+        io.in(playerRoom(room.code, player.id)).socketsLeave(playerRoom(room.code, player.id));
+        if (room.isEmpty()) games.delete(room.code);
+        else broadcastState(room);
+      }
+      return undefined;
+    });
+
+    on('lobby:setTeam', ({ team }) => {
+      const { room, player } = requireGame();
+      room.setTeam(player.id, team);
+      broadcastState(room);
+      return undefined;
+    });
+
+    on('lobby:setReady', ({ ready }) => {
+      const { room, player } = requireGame();
+      room.setReady(player.id, ready);
+      broadcastState(room);
+      return undefined;
+    });
+
+    on('lobby:movePlayer', ({ playerId, team }) => {
+      const { room, player } = requireGame();
+      room.movePlayer(player.id, playerId, team);
+      broadcastState(room);
+      return undefined;
+    });
+
+    on('lobby:updateSettings', ({ settings }) => {
+      const { room, player } = requireGame();
+      room.updateSettings(player.id, settings);
+      broadcastState(room);
+      return undefined;
+    });
+
+    on('game:start', () => {
+      const { room, player } = requireGame();
+      room.start(player.id, now());
+      broadcastState(room);
+      return undefined;
+    });
+
+    socket.on('disconnect', () => {
+      const { gameCode, playerId } = socket.data;
+      if (!gameCode || !playerId) return;
+      const room = games.get(gameCode);
+      const player = room?.players.get(playerId);
+      if (!room || !player) return;
+      // Le joueur reste dans la partie (il pourra revenir). On le marque seulement
+      // « déconnecté » s'il n'a plus aucun onglet ouvert.
+      const stillOpen = io.sockets.adapter.rooms.get(playerRoom(gameCode, playerId))?.size ?? 0;
+      if (stillOpen === 0) {
+        player.connected = false;
+        broadcastState(room);
+      }
+    });
+  });
+}

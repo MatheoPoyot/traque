@@ -1,0 +1,18 @@
+// Configuration lue depuis les variables d'environnement (voir .env.example à la racine).
+
+function int(name: string, fallback: number): number {
+  const raw = process.env[name];
+  const n = raw ? Number.parseInt(raw, 10) : Number.NaN;
+  return Number.isFinite(n) ? n : fallback;
+}
+
+export const config = {
+  /** Port d'écoute du serveur. */
+  port: int('PORT', 3100),
+  /** Adresse d'écoute. Dans Docker : 0.0.0.0 (le port n'est publié que sur 127.0.0.1 du VPS). */
+  host: process.env.HOST ?? '127.0.0.1',
+  /** Adresse publique du site, ex. https://traque.mondomaine.fr (sert aux liens d'invitation, CORS…). */
+  publicUrl: process.env.PUBLIC_URL ?? 'http://localhost:5173',
+  /** Parties sans aucun joueur connecté supprimées de la mémoire au bout de ce délai. */
+  idleGameMs: int('IDLE_GAME_MINUTES', 6 * 60) * 60_000,
+};

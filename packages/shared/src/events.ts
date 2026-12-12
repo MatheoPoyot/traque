@@ -1,0 +1,158 @@
+import { z } from 'zod';
+import { CODE_ALPHABET, CODE_LENGTH, type Team, type TeamProblem } from './rules';
+import { gameSettingsSchema, type GameSettings } from './settings';
+
+// ===========================================================================
+// CONTRAT DES ÉVÉNEMENTS WEBSOCKET
+// ---------------------------------------------------------------------------
+// Chaque message envoyé par un client est décrit par un schéma Zod.
+// Le serveur valide TOUT ce qu'il reçoit avec ces schémas : un message mal formé
+// est rejeté avec l'erreur `invalid_payload`. Le client utilise les mêmes types,
+// ce qui garantit que les deux côtés parlent exactement la même langue.
+// ===========================================================================
+
+// ---------------------------------------------------------------------------
+// Briques de base
+// ---------------------------------------------------------------------------
+
+export const gameCodeSchema = z
+  .string()
+  .length(CODE_LENGTH)
+  .refine((c) => [...c].every((ch) => CODE_ALPHABET.includes(ch)), 'Code invalide');
+
+export const teamSchema = z.enum(['hunter', 'runner']);
+export const teamChoiceSchema = z.enum(['hunter', 'runner', 'random']);
+
+export const PLAYER_COLORS = [
+  '#FF2D2D', '#FF8A00', '#FFD60A', '#7CDB3A', '#1FD1A5',
+  '#2EA8FF', '#6C5CFF', '#C04DFF', '#FF4DA6', '#F5F5F5',
+] as const;
+
+export const PLAYER_AVATARS = [
+  '🦊', '🐺', '🐻', '🐯', '🦁', '🐸', '🐙', '🦅', '🦉', '🐗', '🦝', '🐍',
+] as const;
+
+export const profileSchema = z.object({
+  name: z.string().trim().min(1).max(20),
+  color: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
+  avatar: z.string().min(1).max(8),
+});
+export type Profile = z.infer<typeof profileSchema>;
+
+// ---------------------------------------------------------------------------
+// Ce que le serveur envoie au client
+// ---------------------------------------------------------------------------
+
+export type GamePhase = 'lobby' | 'headstart' | 'hunt' | 'ended';
+
+/**
+ * Joueur tel que les AUTRES le voient. Attention : `id` est un identifiant public
+ * propre à la partie. L'identifiant d'appareil (deviceId) n'est JAMAIS envoyé aux
+ * autres joueurs, sinon quelqu'un pourrait se faire passer pour un autre.
+ */
+export interface PublicPlayer {
+  id: string;
+  name: string;
+  color: string;
+  avatar: string;
+  team: Team;
+  ready: boolean;
+  isHost: boolean;
+  connected: boolean;
+  isBot: boolean;
+}
+
+/** État de la partie, calculé SPÉCIALEMENT pour le joueur qui le reçoit. */
+export interface GameStateView {
+  code: string;
+  phase: GamePhase;
+  hostId: string;
+  /** Mon identifiant public dans cette partie. */
+  youId: string;
+  players: PublicPlayer[];
+  settings: GameSettings;
+  /** Problèmes qui empêchent de lancer la partie (vide = on peut lancer). */
+  teamProblems: TeamProblem[];
+  /** Heure du serveur (ms) au moment de l'envoi : sert à caler les comptes à rebours. */
+  serverNow: number;
+  /** Début de la phase actuelle et fin prévue (ms, heure du serveur). */
+  phaseStartedAt: number | null;
+  phaseEndsAt: number | null;
+}
+
+export type ErrorCode =
+  | 'invalid_payload'
+  | 'no_session'
+  | 'game_not_found'
+  | 'game_full'
+  | 'game_already_started'
+  | 'not_in_game'
+  | 'not_host'
+  | 'teams_invalid'
+  | 'players_not_ready'
+  | 'zone_missing'
+  | 'rate_limited'
+  | 'internal';
+
+/** Réponse (accusé de réception) à chaque message du client. */
+export type Ack<T = undefined> = { ok: true; data: T } | { ok: false; error: ErrorCode };
+
+// ---------------------------------------------------------------------------
+// Ce que le client envoie au serveur (schémas Zod)
+// ---------------------------------------------------------------------------
+
+export const clientSchemas = {
+  /** À chaque (re)connexion : qui suis-je ? */
+  'session:hello': z.object({
+    deviceId: z.uuid(),
+    profile: profileSchema,
+  }),
+  /** L'hôte crée une partie. Réponse : l'état de la partie (avec son code). */
+  'game:create': z.object({ settings: gameSettingsSchema, team: teamChoiceSchema }),
+  /** Rejoindre une partie avec son code et le choix d'équipe. */
+  'game:join': z.object({ code: gameCodeSchema, team: teamChoiceSchema }),
+  /** Revenir dans une partie après une coupure réseau ou un rechargement de page. */
+  'game:resume': z.object({ code: gameCodeSchema }),
+  /** Quitter la partie (dans le lobby, le joueur est retiré). */
+  'game:leave': z.object({}),
+  'lobby:setTeam': z.object({ team: teamSchema }),
+  'lobby:setReady': z.object({ ready: z.boolean() }),
+  /** Hôte uniquement : déplacer un joueur dans l'autre équipe. */
+  'lobby:movePlayer': z.object({ playerId: z.string().min(1).max(64), team: teamSchema }),
+  /** Hôte uniquement : modifier les paramètres. */
+  'lobby:updateSettings': z.object({ settings: gameSettingsSchema }),
+  /** Hôte uniquement : lancer la partie. */
+  'game:start': z.object({}),
+} as const;
+
+export type ClientEventName = keyof typeof clientSchemas;
+export type ClientPayload<E extends ClientEventName> = z.infer<(typeof clientSchemas)[E]>;
+
+/** Ce que le serveur renvoie dans l'accusé de réception, pour chaque événement. */
+export interface ClientAckData {
+  'session:hello': { serverNow: number };
+  'game:create': GameStateView;
+  'game:join': GameStateView;
+  'game:resume': GameStateView;
+  'game:leave': undefined;
+  'lobby:setTeam': undefined;
+  'lobby:setReady': undefined;
+  'lobby:movePlayer': undefined;
+  'lobby:updateSettings': undefined;
+  'game:start': undefined;
+}
+
+// ---------------------------------------------------------------------------
+// Typage Socket.IO (utilisé des deux côtés)
+// ---------------------------------------------------------------------------
+
+export type ClientToServerEvents = {
+  [E in ClientEventName]: (payload: ClientPayload<E>, ack: (res: Ack<ClientAckData[E]>) => void) => void;
+};
+
+export interface ServerToClientEvents {
+  /** Nouvel état de la partie (envoyé à chaque changement). */
+  'game:state': (state: GameStateView) => void;
+  /** Le joueur a été retiré de la partie (ex. la partie a été supprimée). */
+  'game:closed': (reason: 'host_left' | 'expired') => void;
+}

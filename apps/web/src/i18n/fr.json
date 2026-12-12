@@ -1,0 +1,128 @@
+{
+  "common": {
+    "back": "Retour",
+    "cancel": "Annuler",
+    "save": "Enregistrer",
+    "continue": "Continuer",
+    "min": "{n} min",
+    "meters": "{n} m",
+    "km": "{n} km",
+    "off": "Désactivé",
+    "on": "Activé"
+  },
+  "team": {
+    "hunter": "Chasseur",
+    "runner": "Fuyard",
+    "random": "Aléatoire",
+    "hunters": "Chasseurs",
+    "runners": "Fuyards",
+    "hunterDesc": "Traque les fuyards grâce aux pings",
+    "runnerDesc": "Cache-toi et tiens jusqu'au bout",
+    "randomDesc": "On te place là où il manque du monde"
+  },
+  "home": {
+    "create": "Créer une partie",
+    "join": "Rejoindre",
+    "soon": "Bientôt : tutoriel, classement et partie contre des bots",
+    "hello": "Salut {name}",
+    "editProfile": "Modifier mon profil"
+  },
+  "profile": {
+    "title": "Ton profil",
+    "subtitle": "Pas de compte, pas d'email : ton profil reste sur ce téléphone.",
+    "name": "Pseudo",
+    "namePlaceholder": "Ex. : Max",
+    "color": "Couleur",
+    "avatar": "Avatar"
+  },
+  "create": {
+    "title": "Nouvelle partie",
+    "yourTeam": "Ton équipe",
+    "submit": "Créer la partie"
+  },
+  "settings": {
+    "title": "Réglages",
+    "duration": "Durée de la manche",
+    "pingInterval": "Intervalle des pings",
+    "pingsEnabled": "Pings activés",
+    "headStart": "Avance des fuyards",
+    "zone": "Zone de jeu",
+    "zoneEnabled": "Zone activée",
+    "zoneDiameter": "Taille de la zone (diamètre)",
+    "zoneCenter": "Centre de la zone",
+    "zoneCenterMissing": "Pas encore placé",
+    "zoneCenterSet": "Placé ({lat}, {lng})",
+    "zoneUseMyPosition": "Centrer sur ma position",
+    "zoneLocating": "Localisation…",
+    "zoneLocateError": "Impossible d'obtenir ta position. Autorise la localisation et réessaie.",
+    "shrink": "Rétrécissement de la zone",
+    "shrinkEnabled": "Zone qui rétrécit",
+    "shrinkFinal": "Taille finale",
+    "shrinkInterval": "Un palier toutes les",
+    "caughtMode": "Joueur attrapé",
+    "caughtSpectator": "Devient spectateur",
+    "caughtHunter": "Rejoint les chasseurs",
+    "summary": "{duration} · pings {ping} · avance {headStart} · zone {zone}"
+  },
+  "join": {
+    "title": "Rejoindre une partie",
+    "codeLabel": "Code de la partie",
+    "codeHint": "6 caractères, sans 0, O, 1, I ni L",
+    "chooseTeam": "Choisis ton camp",
+    "submit": "Rejoindre la partie"
+  },
+  "lobby": {
+    "title": "Salle d'attente",
+    "code": "Code",
+    "invite": "Inviter",
+    "inviteShareText": "Rejoins ma partie de {app} ! Code : {code}",
+    "copied": "Lien copié !",
+    "switchTo": "Passer chez les {team}",
+    "ready": "Je suis prêt",
+    "notReady": "Pas prêt",
+    "readyDone": "Prêt ✓",
+    "host": "Hôte",
+    "you": "toi",
+    "offline": "hors ligne",
+    "waiting": "En attente…",
+    "start": "Lancer la partie",
+    "leave": "Quitter",
+    "leaveConfirm": "Quitter la salle d'attente ?",
+    "moveHint": "Hôte : touche un joueur pour le changer d'équipe.",
+    "waitingHost": "En attente du lancement par l'hôte…",
+    "emptyTeam": "Personne pour l'instant",
+    "problems": {
+      "not_enough_players": "Il faut au moins 3 joueurs.",
+      "too_many_players": "Trop de joueurs (50 maximum).",
+      "not_enough_hunters": "Il manque au moins un chasseur (1 pour 10 joueurs).",
+      "too_many_hunters": "Il ne peut pas y avoir plus de chasseurs que de fuyards.",
+      "not_ready": "Tout le monde doit être prêt.",
+      "zone_missing": "Place la zone de jeu avant de lancer."
+    }
+  },
+  "game": {
+    "headstartHunter": "Les fuyards se cachent…",
+    "headstartRunner": "Cours te cacher !",
+    "started": "La partie a commencé",
+    "comingSoon": "La carte arrive à l'étape 2."
+  },
+  "connection": {
+    "offline": "Connexion perdue… reconnexion en cours",
+    "connecting": "Connexion…"
+  },
+  "errors": {
+    "invalid_payload": "Données invalides.",
+    "no_session": "Session non initialisée, réessaie.",
+    "game_not_found": "Aucune partie trouvée avec ce code.",
+    "game_full": "La partie est pleine.",
+    "game_already_started": "La partie a déjà commencé.",
+    "not_in_game": "Tu n'es pas dans cette partie.",
+    "not_host": "Seul l'hôte peut faire ça.",
+    "teams_invalid": "Les équipes ne sont pas équilibrées.",
+    "players_not_ready": "Tout le monde n'est pas prêt.",
+    "zone_missing": "La zone n'est pas placée.",
+    "rate_limited": "Doucement ! Trop d'actions d'un coup.",
+    "internal": "Erreur du serveur, réessaie.",
+    "timeout": "Le serveur ne répond pas. Vérifie ta connexion."
+  }
+}
