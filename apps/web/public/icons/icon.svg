@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#0E0E10"/>
+  <!-- Viseur -->
+  <circle cx="256" cy="256" r="150" fill="none" stroke="#FF2D2D" stroke-width="26"/>
+  <rect x="243" y="70" width="26" height="80" fill="#FF2D2D"/>
+  <rect x="243" y="362" width="26" height="80" fill="#FF2D2D"/>
+  <rect x="70" y="243" width="80" height="26" fill="#FF2D2D"/>
+  <rect x="362" y="243" width="80" height="26" fill="#FF2D2D"/>
+  <!-- Fuyard (point) -->
+  <circle cx="256" cy="256" r="44" fill="#29D3FF"/>
+</svg>

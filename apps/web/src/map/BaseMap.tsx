@@ -27,6 +27,8 @@ export function BaseMap({
         url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
         maxZoom={19}
+        // Demande les tuiles en CORS : le service worker peut alors les garder en cache proprement.
+        crossOrigin
       />
       {children}
     </MapContainer>

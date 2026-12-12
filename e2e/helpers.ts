@@ -13,11 +13,18 @@ export interface FakePlayer {
 export const CENTER = { lat: 48.8566, lng: 2.3522 };
 
 /** Ouvre un « téléphone » avec une fausse position GPS. */
-export async function newPlayer(browser: Browser, name: string, pos = CENTER): Promise<FakePlayer> {
+export async function newPlayer(
+  browser: Browser,
+  name: string,
+  pos = CENTER,
+  opts: { onboarded?: boolean } = {},
+): Promise<FakePlayer> {
   const context = await browser.newContext({
     geolocation: { latitude: pos.lat, longitude: pos.lng, accuracy: 10 },
     permissions: ['geolocation'],
   });
+  // L'écran « Bienvenue » du premier lancement est testé à part (pwa.spec.ts).
+  if (opts.onboarded !== false) await context.addInitScript(() => localStorage.setItem('traque.onboarded', '1'));
   // Les tuiles de la carte ne sont pas utiles aux tests (et peuvent être bloquées par le réseau).
   await context.route('https://tile.openstreetmap.org/**', (r) => r.abort());
   const page = await context.newPage();
@@ -25,6 +32,7 @@ export async function newPlayer(browser: Browser, name: string, pos = CENTER): P
   page.on('websocket', (ws) => ws.on('framereceived', (f) => frames.push(String(f.payload))));
   page.on('pageerror', (e) => console.error(`[${name}] erreur JS :`, e.message));
   await page.goto('/');
+  if (opts.onboarded === false) await page.getByRole('button', { name: 'Passer' }).click();
   await page.getByPlaceholder('Ex. : Max').fill(name);
   await page.getByRole('button', { name: 'Continuer' }).click();
   return {

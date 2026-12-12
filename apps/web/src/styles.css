@@ -1393,3 +1393,131 @@ input[type='range']::-moz-range-thumb {
   flex: 1;
   min-width: 0;
 }
+
+/* ------------------------------------------------------------------------- */
+/* Mode cachette : écran presque noir (rien ne doit éclairer la cachette)     */
+/* ------------------------------------------------------------------------- */
+
+.hideout-fab {
+  top: auto;
+  right: 16px;
+  bottom: calc(176px + var(--safe-bottom));
+  width: 60px;
+  height: 60px;
+  font-size: 1.6rem;
+}
+
+.hideout {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  background: #000;
+  display: grid;
+  place-items: center;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: none;
+}
+
+.hideout-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  color: #3a3a3a; /* très sombre volontairement */
+}
+
+.hideout-time {
+  font: 800 3rem 'Barlow Condensed', sans-serif;
+  color: #2b2b2b;
+}
+
+.hideout-label,
+.hideout-hint {
+  font-size: 0.9rem;
+}
+
+.hideout-ring {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: 3px solid #1c1c1c;
+}
+
+/* Pendant l'appui long, l'anneau se remplit. */
+.hideout-ring.pressing {
+  animation-name: hideout-fill;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+@keyframes hideout-fill {
+  from {
+    border-color: #1c1c1c;
+    box-shadow: inset 0 0 0 0 #3a3a3a;
+  }
+  to {
+    border-color: #555;
+    box-shadow: inset 0 0 0 28px #3a3a3a;
+  }
+}
+
+/* ------------------------------------------------------------------------- */
+/* Premier lancement                                                          */
+/* ------------------------------------------------------------------------- */
+
+.onboarding {
+  justify-content: space-between;
+}
+
+.onboarding-body {
+  flex: 1;
+  justify-content: center;
+  gap: 16px;
+  font-size: 1.1rem;
+  line-height: 1.45;
+}
+
+.onboarding-body p {
+  margin: 0;
+}
+
+.onboarding-icon {
+  font-size: 3.5rem;
+}
+
+.onboarding-ok {
+  color: #4ade80;
+  font-weight: 700;
+}
+
+.onboarding-steps,
+.onboarding-tips {
+  margin: 0;
+  padding-left: 1.4em;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.onboarding-dots {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.onboarding-dots span {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--line);
+}
+
+.onboarding-dots span.on {
+  background: var(--red);
+  width: 26px;
+  border-radius: 999px;
+}

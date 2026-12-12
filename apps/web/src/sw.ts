@@ -1,9 +1,15 @@
 /// <reference lib="webworker" />
 import { clientsClaim } from 'workbox-core';
-import { cleanupOutdatedCaches, precacheAndRoute } from 'workbox-precaching';
+import { CacheableResponsePlugin } from 'workbox-cacheable-response';
+import { ExpirationPlugin } from 'workbox-expiration';
+import { cleanupOutdatedCaches, createHandlerBoundToURL, precacheAndRoute } from 'workbox-precaching';
+import { NavigationRoute, registerRoute } from 'workbox-routing';
+import { CacheFirst } from 'workbox-strategies';
 
-// Service worker : met l'appli en cache (complété à l'étape PWA) et affiche
-// les notifications Web Push envoyées par le serveur.
+// Service worker :
+//  - met l'appli en cache → elle s'ouvre même sans réseau (la partie, elle, a besoin du réseau) ;
+//  - garde les morceaux de carte déjà vus (utile quand le réseau est faible dehors) ;
+//  - affiche les notifications Web Push envoyées par le serveur.
 
 declare let self: ServiceWorkerGlobalScope;
 
@@ -11,6 +17,22 @@ self.skipWaiting();
 clientsClaim();
 cleanupOutdatedCaches();
 precacheAndRoute(self.__WB_MANIFEST);
+
+// Toutes les pages (/, /j/ABC123, /partie/…) sont servies par index.html, sauf l'API.
+registerRoute(new NavigationRoute(createHandlerBoundToURL('index.html'), { denylist: [/^\/api\//, /^\/socket\.io\//] }));
+
+// Tuiles OpenStreetMap déjà affichées : gardées 7 jours (500 au maximum, ~10 Mo).
+// On ne télécharge JAMAIS de tuiles à l'avance (interdit par les règles d'OpenStreetMap).
+registerRoute(
+  ({ url }) => url.hostname === 'tile.openstreetmap.org',
+  new CacheFirst({
+    cacheName: 'tuiles-carte',
+    plugins: [
+      new CacheableResponsePlugin({ statuses: [200] }),
+      new ExpirationPlugin({ maxEntries: 500, maxAgeSeconds: 7 * 24 * 3600, purgeOnQuotaError: true }),
+    ],
+  }),
+);
 
 interface PushPayload {
   title: string;

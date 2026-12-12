@@ -67,6 +67,18 @@ Les notifications préviennent un joueur dont l'appli est fermée ou l'écran é
   `VAPID_SUBJECT` (ex. `mailto:toi@exemple.fr`). Sans elles, le serveur crée des clés
   temporaires (les abonnements sont alors perdus à chaque redémarrage).
 
+### Appli installable (PWA)
+
+- Au premier lancement, un écran « Bienvenue » demande la position, explique comment
+  installer l'appli (Android et iPhone) et propose d'activer les notifications.
+  On peut le revoir depuis l'accueil : « Installer l'appli et autorisations ».
+- Pendant la manche, l'écran reste allumé (sinon le téléphone coupe le GPS).
+- Mode cachette 🌙 : écran presque noir, le jeu continue. Appui long pour en sortir ;
+  l'appli en sort toute seule si un chasseur annonce une prise ou si on sort de la zone.
+- Hors ligne, l'appli s'ouvre quand même (la partie, elle, a besoin du réseau).
+- Pour changer l'icône : modifie `apps/web/public/icons/icon.svg`, puis lance
+  `node apps/web/scripts/make-icons.mjs`.
+
 ## Avancement
 
 - [x] 1. Lobby, codes de partie, connexion WebSocket
@@ -75,6 +87,6 @@ Les notifications préviennent un joueur dont l'appli est fermée ou l'écran é
 - [x] 4. Zone, hors zone, rétrécissement
 - [x] 5. Prises, score, écran de fin
 - [x] 6. Radio d'équipe, alertes, Web Push
-- [ ] 7. PWA : installation, mode cachette, wake lock
+- [x] 7. PWA : installation, mode cachette, wake lock
 - [ ] 8. Démo contre des bots, tutoriel, classement, replay
 - [ ] 9. Déploiement sur le VPS

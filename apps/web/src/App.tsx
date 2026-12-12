@@ -6,13 +6,19 @@ import { CreateScreen } from './screens/CreateScreen';
 import { GameScreen } from './screens/GameScreen';
 import { HomeScreen } from './screens/HomeScreen';
 import { JoinScreen } from './screens/JoinScreen';
+import { OnboardingScreen } from './screens/OnboardingScreen';
+import { isOnboarded } from './lib/onboarding';
 import { ProfileScreen } from './screens/ProfileScreen';
 import { useGameStore } from './store/gameStore';
 
-/** Sans profil, on passe d'abord par l'écran « Ton profil », puis on revient ici. */
+/**
+ * Au tout premier lancement, on passe par l'écran « Bienvenue » (position, installation…).
+ * Sans profil, on passe ensuite par l'écran « Ton profil ». Puis on revient ici.
+ */
 function NeedsProfile({ children }: { children: ReactNode }) {
   const profile = useGameStore((s) => s.profile);
   const location = useLocation();
+  if (!isOnboarded()) return <Navigate to={`/bienvenue?next=${encodeURIComponent(location.pathname)}`} replace />;
   if (!profile) return <Navigate to={`/profil?next=${encodeURIComponent(location.pathname)}`} replace />;
   return <>{children}</>;
 }
@@ -22,6 +28,7 @@ export function App() {
     <BrowserRouter>
       <ConnectionBanner />
       <Routes>
+        <Route path="/bienvenue" element={<OnboardingScreen />} />
         <Route path="/profil" element={<ProfileScreen />} />
         <Route path="/" element={<NeedsProfile><HomeScreen /></NeedsProfile>} />
         <Route path="/creer" element={<NeedsProfile><CreateScreen /></NeedsProfile>} />

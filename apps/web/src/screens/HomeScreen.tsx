@@ -30,6 +30,9 @@ export function HomeScreen() {
         <button className="btn btn-secondary btn-block" onClick={() => navigate('/rejoindre')}>
           {t('home.join')}
         </button>
+        <button className="btn btn-ghost btn-block" onClick={() => navigate('/bienvenue')}>
+          {t('home.setup')}
+        </button>
         <p className="muted small" style={{ textAlign: 'center', margin: '4px 0 0' }}>
           {t('home.soon')}
         </p>

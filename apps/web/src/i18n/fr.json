@@ -25,7 +25,8 @@
     "join": "Rejoindre",
     "soon": "Bientôt : tutoriel, classement et partie contre des bots",
     "hello": "Salut {name}",
-    "editProfile": "Modifier mon profil"
+    "editProfile": "Modifier mon profil",
+    "setup": "📲 Installer l'appli et autorisations"
   },
   "profile": {
     "title": "Ton profil",
@@ -233,5 +234,48 @@
     "pushNeedsInstall": "Sur iPhone : installe d'abord l'appli (Partager → « Sur l'écran d'accueil »), puis ouvre-la depuis l'icône.",
     "shrinkSoon": "⭕ La zone rétrécit dans 30 secondes !",
     "start": "🏁 La chasse commence !"
+  },
+  "hideout": {
+    "button": "Mode cachette",
+    "title": "Mode cachette",
+    "exitHint": "Appui long pour sortir",
+    "tip": "Écran presque noir : tu restes visible pour le jeu sans éclairer ta cachette."
+  },
+  "onboarding": {
+    "skip": "Passer",
+    "next": "Suivant",
+    "start": "C'est parti !",
+    "step": "Étape {n} sur {total}",
+    "welcomeTitle": "Bienvenue !",
+    "welcomeText": "{app} est un cache-cache géant en extérieur. Ton téléphone sert de radar : il partage ta position avec le jeu pendant la manche, et seulement pendant la manche.",
+    "locationTitle": "Ta position",
+    "locationText": "Le jeu a besoin de ta position pour savoir si tu es dans la zone et pour la montrer à ton équipe.",
+    "locationButton": "Autoriser ma position",
+    "locationOk": "Position autorisée ✓",
+    "locationDenied": "Position refusée. Va dans les réglages du navigateur (icône 🔒 à côté de l'adresse) → Position → Autoriser, puis recharge la page.",
+    "locationUnavailable": "Position introuvable pour l'instant. Va dehors ou active le GPS du téléphone.",
+    "installTitle": "Installe l'appli",
+    "installText": "Installée sur l'écran d'accueil, l'appli s'ouvre en plein écran, comme une vraie appli. Gratuit, sans store, sans compte.",
+    "installButton": "Installer l'appli",
+    "installDone": "L'appli est installée ✓",
+    "iosSteps": [
+      "Touche le bouton Partager ⬆️ en bas de Safari.",
+      "Choisis « Sur l'écran d'accueil ».",
+      "Touche « Ajouter », puis ouvre {app} depuis son icône."
+    ],
+    "androidSteps": [
+      "Ouvre le menu ⋮ du navigateur (en haut à droite).",
+      "Choisis « Installer l'application » ou « Ajouter à l'écran d'accueil ».",
+      "Ouvre {app} depuis son icône."
+    ],
+    "desktopText": "Sur ordinateur, tu peux préparer une partie, mais pour jouer dehors, ouvre ce site sur ton téléphone.",
+    "notifTitle": "Les alertes",
+    "notifText": "Active les notifications pour être prévenu (ping, zone qui rétrécit, prise…) même si l'appli est en arrière-plan.",
+    "tipsTitle": "Avant de jouer",
+    "tips": [
+      "Garde l'appli ouverte et l'écran allumé : un téléphone verrouillé ne partage plus sa position (tes coéquipiers verront « signal perdu »).",
+      "Caché ? Active le mode cachette 🌙 : écran presque noir, le jeu continue. Appui long pour en sortir.",
+      "Pense à charger ton téléphone : le GPS consomme de la batterie."
+    ]
   }
 }

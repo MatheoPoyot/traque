@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { GameStateView } from '@traque/shared';
 import { CatchPanel, CatchPrompt } from '../components/CatchPanel';
+import { HideoutMode } from '../components/HideoutMode';
 import { RadioPanel } from '../components/RadioPanel';
 import { ZoneAlert } from '../components/ZoneAlert';
 import { APP } from '../config';
 import { useCountdown } from '../hooks/useCountdown';
 import { useLocationSharing } from '../hooks/useLocationSharing';
+import { useWakeLock } from '../hooks/useWakeLock';
 import { t } from '../i18n';
 import { formatCountdown } from '../lib/format';
 import { GameMap } from '../map/GameMap';
@@ -49,6 +51,16 @@ export function InGameView({ game }: { game: GameStateView }) {
 
   const playing = me?.status === 'active';
   useLocationSharing(playing);
+  // Écran toujours allumé pendant la manche (sinon le GPS s'arrête).
+  useWakeLock(true);
+
+  // Mode cachette : on en sort automatiquement si quelque chose d'important arrive.
+  const [hideout, setHideout] = useState(false);
+  const claimedOnMe = game.pendingCatches.some((c) => c.targetId === game.youId);
+  const mustWake = claimedOnMe || !!me?.outOfZoneSince || !playing;
+  useEffect(() => {
+    if (mustWake) setHideout(false);
+  }, [mustWake]);
 
   const team = me?.team ?? 'runner';
   const teamColor = team === 'hunter' ? APP.colors.hunter : APP.colors.runner;
@@ -97,6 +109,12 @@ export function InGameView({ game }: { game: GameStateView }) {
         ◎
       </button>
 
+      {!mustWake && (
+        <button className="map-fab hideout-fab" onClick={() => setHideout(true)} aria-label={t('hideout.button')} data-testid="hideout-fab">
+          🌙
+        </button>
+      )}
+
       {/* Radio d'équipe (les chasseurs y ont accès même pendant l'attente). */}
       {me && <RadioPanel game={game} me={me} />}
 
@@ -113,6 +131,7 @@ export function InGameView({ game }: { game: GameStateView }) {
           <p className="muted">{t('game.headstartHunterSub')}</p>
         </div>
       )}
+      {hideout && <HideoutMode game={game} onExit={() => setHideout(false)} />}
     </main>
   );
 }

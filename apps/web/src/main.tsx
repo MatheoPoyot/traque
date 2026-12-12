@@ -9,9 +9,11 @@ import '@fontsource/barlow-condensed/800.css';
 import '@fontsource/barlow-condensed/900-italic.css';
 import './styles.css';
 import { App } from './App';
+import { listenForInstall } from './lib/install';
 import { startConnection } from './net/socket';
 
 startConnection();
+listenForInstall();
 
 // Service worker (uniquement sur la version « construite » : cache + notifications).
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
