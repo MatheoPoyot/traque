@@ -77,7 +77,7 @@ export function LobbyView({ game }: { game: GameStateView }) {
         </button>
       </div>
 
-      <InviteCard code={game.code} />
+      {!game.demo && <InviteCard code={game.code} />}
 
       <div className="teams">
         {teams.map((team) => {

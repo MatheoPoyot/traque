@@ -23,8 +23,15 @@ const defaultSender: PushSender = async (sub, body, vapid) => {
  * Notifications Web Push (Android ; iPhone avec iOS 16.4+ si l'appli est installée
  * sur l'écran d'accueil). On garde un abonnement par téléphone (identifiant d'appareil).
  */
+/** Sauvegarde des abonnements en base (pour les retrouver après un redémarrage). */
+export interface PushPersistence {
+  save(deviceId: string, sub: PushSubscription): Promise<void>;
+  remove(deviceId: string): Promise<void>;
+}
+
 export class PushService {
   private readonly subscriptions = new Map<string, PushSubscription>();
+  private persistence: PushPersistence | null = null;
 
   constructor(
     readonly vapid: VapidConfig,
@@ -41,8 +48,19 @@ export class PushService {
     return new PushService({ publicKey, privateKey, subject: env.VAPID_SUBJECT ?? 'mailto:admin@example.com' });
   }
 
+  /** Branche la base de données et recharge les abonnements enregistrés. */
+  attachPersistence(persistence: PushPersistence, saved: { deviceId: string; subscription: PushSubscription }[]): void {
+    this.persistence = persistence;
+    for (const s of saved) this.subscriptions.set(s.deviceId, s.subscription);
+  }
+
   subscribe(deviceId: string, sub: PushSubscription): void {
+    const previous = this.subscriptions.get(deviceId);
     this.subscriptions.set(deviceId, sub);
+    // Le téléphone renvoie son abonnement à chaque connexion : on n'écrit en base que s'il a changé.
+    if (this.persistence && previous?.endpoint !== sub.endpoint) {
+      this.persistence.save(deviceId, sub).catch((err) => console.error('[push] sauvegarde impossible', err));
+    }
   }
 
   has(deviceId: string): boolean {
@@ -57,7 +75,10 @@ export class PushService {
       if (!sub) continue;
       this.sender(sub, body, this.vapid).catch((err: { statusCode?: number }) => {
         // 404 / 410 : l'abonnement n'existe plus (appli désinstallée…) → on l'oublie.
-        if (err?.statusCode === 404 || err?.statusCode === 410) this.subscriptions.delete(id);
+        if (err?.statusCode === 404 || err?.statusCode === 410) {
+          this.subscriptions.delete(id);
+          this.persistence?.remove(id).catch(() => undefined);
+        }
       });
     }
   }

@@ -30,12 +30,20 @@ export function HomeScreen() {
         <button className="btn btn-secondary btn-block" onClick={() => navigate('/rejoindre')}>
           {t('home.join')}
         </button>
+        <div className="home-more">
+          <button className="btn btn-secondary" onClick={() => navigate('/demo')}>
+            {t('home.demo')}
+          </button>
+          <button className="btn btn-secondary" onClick={() => navigate('/tutoriel')}>
+            {t('home.tutorial')}
+          </button>
+          <button className="btn btn-secondary" onClick={() => navigate('/classement')}>
+            {t('home.leaderboard')}
+          </button>
+        </div>
         <button className="btn btn-ghost btn-block" onClick={() => navigate('/bienvenue')}>
           {t('home.setup')}
         </button>
-        <p className="muted small" style={{ textAlign: 'center', margin: '4px 0 0' }}>
-          {t('home.soon')}
-        </p>
       </div>
     </main>
   );

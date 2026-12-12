@@ -67,6 +67,28 @@ Les notifications préviennent un joueur dont l'appli est fermée ou l'écran é
   `VAPID_SUBJECT` (ex. `mailto:toi@exemple.fr`). Sans elles, le serveur crée des clés
   temporaires (les abonnements sont alors perdus à chaque redémarrage).
 
+### Base de données
+
+- En local, **rien à installer** : le serveur utilise PGlite, un PostgreSQL embarqué,
+  rangé dans `apps/server/.data/pglite` (supprime ce dossier pour repartir de zéro).
+- En production, le serveur utilise le vrai PostgreSQL du VPS via la variable
+  `DATABASE_URL` (ex. `postgres://traque:motdepasse@host.docker.internal:5432/traque`).
+- Les tables sont créées et mises à jour **automatiquement** au démarrage.
+- Si tu modifies `apps/server/src/db/schema.ts`, crée la migration :
+  `pnpm --filter @traque/server db:generate`.
+- Ce qui est enregistré : groupes d'amis, résultats et points (classement), trajets
+  pour le replay (**effacés au bout de 7 jours**), abonnements aux notifications.
+  L'identifiant du téléphone n'est jamais stocké, seulement une empreinte (hachage).
+
+### Démo, tutoriel, classement, replay
+
+- **Démo** : une partie contre des bots, seul, autour de ta position. Les bots sont
+  joués par le serveur et respectent les mêmes règles (un bot chasseur ne connaît
+  ta position que par les pings). Rien n'est compté au classement.
+- **Classement** : par groupe d'amis (choisi à la création de la partie, gardé quand
+  on rejoue), au total ou pour le mois en cours.
+- **Replay** : les trajets de la manche sur la carte, réservé aux joueurs de la partie.
+
 ### Appli installable (PWA)
 
 - Au premier lancement, un écran « Bienvenue » demande la position, explique comment
@@ -88,5 +110,5 @@ Les notifications préviennent un joueur dont l'appli est fermée ou l'écran é
 - [x] 5. Prises, score, écran de fin
 - [x] 6. Radio d'équipe, alertes, Web Push
 - [x] 7. PWA : installation, mode cachette, wake lock
-- [ ] 8. Démo contre des bots, tutoriel, classement, replay
+- [x] 8. Démo contre des bots, tutoriel, classement, replay
 - [ ] 9. Déploiement sur le VPS

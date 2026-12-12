@@ -20,7 +20,7 @@ export default defineConfig({
   webServer: [
     {
       command: 'pnpm --filter @traque/server exec tsx src/index.ts',
-      env: { PORT: '3101', DEV_MINUTE_MS: '2000' },
+      env: { PORT: '3101', DEV_MINUTE_MS: '2000', PGLITE_DIR: 'memory' },
       url: 'http://127.0.0.1:3101/api/health',
       reuseExistingServer: false,
     },

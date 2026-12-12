@@ -5,7 +5,11 @@ import { Toast } from './components/toast';
 import { CreateScreen } from './screens/CreateScreen';
 import { GameScreen } from './screens/GameScreen';
 import { HomeScreen } from './screens/HomeScreen';
+import { DemoScreen } from './screens/DemoScreen';
 import { JoinScreen } from './screens/JoinScreen';
+import { LeaderboardScreen } from './screens/LeaderboardScreen';
+import { ReplayScreen } from './screens/ReplayScreen';
+import { TutorialScreen } from './screens/TutorialScreen';
 import { OnboardingScreen } from './screens/OnboardingScreen';
 import { isOnboarded } from './lib/onboarding';
 import { ProfileScreen } from './screens/ProfileScreen';
@@ -35,6 +39,10 @@ export function App() {
         <Route path="/rejoindre" element={<NeedsProfile><JoinScreen /></NeedsProfile>} />
         <Route path="/j/:code" element={<NeedsProfile><JoinScreen /></NeedsProfile>} />
         <Route path="/partie/:code" element={<NeedsProfile><GameScreen /></NeedsProfile>} />
+        <Route path="/demo" element={<NeedsProfile><DemoScreen /></NeedsProfile>} />
+        <Route path="/tutoriel" element={<TutorialScreen />} />
+        <Route path="/classement" element={<NeedsProfile><LeaderboardScreen /></NeedsProfile>} />
+        <Route path="/replay/:id" element={<NeedsProfile><ReplayScreen /></NeedsProfile>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       <Toast />

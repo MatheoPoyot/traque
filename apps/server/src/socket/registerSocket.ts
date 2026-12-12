@@ -9,12 +9,15 @@ import {
   type Profile,
   type ServerToClientEvents,
 } from '@traque/shared';
+import { randomUUID } from 'node:crypto';
+import { BotBrain, demoBots, demoSettings } from '../game/bots';
 import { GameError } from '../game/errors';
 import type { GameManager } from '../game/GameManager';
 import type { GameRoom, Player } from '../game/GameRoom';
 import { receivesPings, toPositionView } from '../game/visibility';
 import { pushText } from '../push/messages';
 import type { PushService } from '../push/PushService';
+import { playerKey, type Store } from '../store/Store';
 
 /** Données gardées sur chaque connexion WebSocket. */
 interface SocketData {
@@ -42,11 +45,30 @@ export interface SocketOptions {
   now?: () => number;
   push?: PushService;
   appName?: string;
+  /** Base de données (classement, replays). Absente = rien n'est enregistré. */
+  store?: Store;
+  /** Hasard (remplaçable dans les tests pour des bots prévisibles). */
+  random?: () => number;
 }
+
+/** Les bots envoient leur position au même rythme que les humains : toutes les 3 s. */
+const BOT_SEND_MS = 3000;
 
 export function registerSocket(io: TraqueServer, games: GameManager, opts: SocketOptions = {}): { tick: () => void } {
   const now = opts.now ?? Date.now;
   const appName = opts.appName ?? 'TRAQUE';
+  /** « Cerveau » des bots de chaque partie de démo. */
+  const brains = new WeakMap<GameRoom, { brain: BotBrain; lastSentAt: number }>();
+  /** Manches déjà enregistrées en base (pour ne jamais enregistrer deux fois). */
+  const saved = new Set<string>();
+
+  /** Enregistre une manche terminée (en arrière-plan : une erreur de base ne bloque pas le jeu). */
+  const persistResult = (room: GameRoom) => {
+    const id = room.result?.resultId;
+    if (!opts.store || !id || saved.has(id)) return;
+    saved.add(id);
+    opts.store.saveResult(room).catch((err) => console.error('[base] enregistrement du résultat impossible', err));
+  };
 
   /**
    * Envoie les notifications Web Push en attente. Seuls les joueurs ABSENTS
@@ -106,6 +128,7 @@ export function registerSocket(io: TraqueServer, games: GameManager, opts: Socke
   const tickRoom = (room: GameRoom) => {
     const events = room.tick(now());
     if (events.length === 0) return;
+    if (events.includes('ended')) persistResult(room);
     broadcastState(room);
     // Ces changements modifient QUI voit QUI : chacun reçoit sa liste complète à jour
     // (ex. un fuyard exposé apparaît chez les chasseurs, puis disparaît s'il revient dans la zone).
@@ -121,9 +144,54 @@ export function registerSocket(io: TraqueServer, games: GameManager, opts: Socke
     }
   };
 
+  /**
+   * Après une action sur une prise : tout le monde reçoit le nouvel état ; si quelqu'un
+   * a été attrapé, la visibilité change (positions complètes) et la partie peut être finie.
+   */
+  const afterCatch = (room: GameRoom, caught: boolean) => {
+    broadcastState(room);
+    if (!caught) return;
+    for (const p of room.players.values()) {
+      if (p.isBot) continue;
+      sendFullPositions(room, p.id);
+      sendChatHistory(room, p);
+    }
+    tickRoom(room); // vérifie la victoire (plus aucun fuyard ?)
+  };
+
+  /** Fait bouger les bots d'une démo, et envoie leurs positions toutes les 3 s. */
+  const stepBots = (room: GameRoom) => {
+    const entry = brains.get(room);
+    if (!entry || !room.isRunning()) return;
+    const t = now();
+    const { moved, catchChanged, caught } = entry.brain.step(room, t);
+    if (t - entry.lastSentAt >= BOT_SEND_MS) {
+      entry.lastSentAt = t;
+      for (const bot of moved) sendPositionUpdate(room, bot);
+    }
+    if (catchChanged) afterCatch(room, caught);
+  };
+
   /** « Tic » global : appelé toutes les secondes pour toutes les parties en cours. */
   const tick = () => {
-    for (const room of games.all()) if (room.isRunning()) tickRoom(room);
+    for (const room of games.all()) {
+      if (!room.isRunning()) continue;
+      stepBots(room);
+      tickRoom(room);
+    }
+  };
+
+  /** Lance une partie (et ses bots s'il y en a). */
+  const startRoom = (room: GameRoom, byId: string) => {
+    room.start(byId, now());
+    if (room.demo) {
+      const entry = brains.get(room) ?? { brain: new BotBrain(opts.random), lastSentAt: 0 };
+      brains.set(room, entry);
+      entry.brain.placeBots(room, now());
+    }
+    broadcastState(room);
+    tickRoom(room); // avance de 0 min : la chasse commence immédiatement
+    if (room.demo) for (const p of room.players.values()) if (p.isBot) sendPositionUpdate(room, p);
   };
 
   /** Envoie la nouvelle position de `mover` UNIQUEMENT aux joueurs autorisés à la voir. */
@@ -156,7 +224,7 @@ export function registerSocket(io: TraqueServer, games: GameManager, opts: Socke
      */
     const on = <E extends ClientEventName>(
       event: E,
-      handler: (payload: ClientPayload<E>) => ClientAckData[E],
+      handler: (payload: ClientPayload<E>) => ClientAckData[E] | Promise<ClientAckData[E]>,
     ) => {
       // Socket.IO a un typage très strict des écouteurs ; on passe par `any` ici
       // car la validation réelle est faite juste en dessous par Zod.
@@ -166,12 +234,18 @@ export function registerSocket(io: TraqueServer, games: GameManager, opts: Socke
         if (!allow()) return reply({ ok: false, error: 'rate_limited' });
         const parsed = clientSchemas[event].safeParse(raw);
         if (!parsed.success) return reply({ ok: false, error: 'invalid_payload' });
-        try {
-          reply({ ok: true, data: handler(parsed.data as ClientPayload<E>) });
-        } catch (err) {
+        const fail = (err: unknown) => {
           if (err instanceof GameError) return reply({ ok: false, error: err.code });
           console.error(`[socket] erreur sur ${event}`, err);
           reply({ ok: false, error: 'internal' });
+        };
+        try {
+          const result = handler(parsed.data as ClientPayload<E>);
+          // Certains gestionnaires lisent la base de données : ils renvoient une promesse.
+          if (result instanceof Promise) result.then((data) => reply({ ok: true, data }), fail);
+          else reply({ ok: true, data: result });
+        } catch (err) {
+          fail(err);
         }
       });
     };
@@ -207,7 +281,10 @@ export function registerSocket(io: TraqueServer, games: GameManager, opts: Socke
     /** Un appareil ne peut être que dans une partie à la fois : on quitte l'ancienne (si elle n'a pas commencé). */
     const leaveOtherLobby = (deviceId: string, keepCode?: string) => {
       const other = games.findByDevice(deviceId);
-      if (!other || other.code === keepCode || other.phase !== 'lobby') return;
+      if (!other || other.code === keepCode) return;
+      // Une démo abandonnée est simplement supprimée.
+      if (other.demo) return games.delete(other.code);
+      if (other.phase !== 'lobby') return;
       const p = other.findByDevice(deviceId);
       if (!p) return;
       other.removePlayer(p.id);
@@ -231,10 +308,12 @@ export function registerSocket(io: TraqueServer, games: GameManager, opts: Socke
       return { serverNow: now() };
     });
 
-    on('game:create', ({ settings, team }) => {
+    on('game:create', ({ settings, team, group }) => {
       const { deviceId, profile } = requireSession();
       leaveOtherLobby(deviceId);
       const room = games.create(settings, now());
+      // Groupe d'amis existant (id connu du téléphone) ou nouveau groupe.
+      room.group = { id: group.id ?? randomUUID(), name: group.name };
       const player = room.addPlayer(deviceId, profile, team);
       attach(room, player);
       broadcastState(room);
@@ -245,13 +324,42 @@ export function registerSocket(io: TraqueServer, games: GameManager, opts: Socke
     on('game:join', ({ code, team }) => {
       const { deviceId, profile } = requireSession();
       const room = games.get(code);
-      if (!room) throw new GameError('game_not_found');
+      // On ne rejoint pas la démo de quelqu'un d'autre.
+      if (!room || room.demo) throw new GameError('game_not_found');
       leaveOtherLobby(deviceId, code);
       const player = room.addPlayer(deviceId, profile, team);
       attach(room, player);
       broadcastState(room);
       sendChatHistory(room, player);
       return room.viewFor(player.id, now());
+    });
+
+    on('demo:start', ({ team, center }) => {
+      const { deviceId, profile } = requireSession();
+      leaveOtherLobby(deviceId);
+      const room = games.create(demoSettings(center), now());
+      room.demo = true;
+      const player = room.addPlayer(deviceId, profile, team);
+      for (const bot of demoBots(team)) {
+        const p = room.addPlayer(`bot:${randomUUID()}`, bot.profile, bot.team, { isBot: true });
+        p.ready = true;
+      }
+      attach(room, player);
+      startRoom(room, player.id);
+      sendChatHistory(room, player);
+      return room.viewFor(player.id, now());
+    });
+
+    on('leaderboard:get', ({ groupId, period }) => {
+      const { deviceId } = requireSession();
+      if (!opts.store) throw new GameError('storage_unavailable');
+      return opts.store.leaderboard(groupId, period, playerKey(deviceId), now());
+    });
+
+    on('replay:get', ({ resultId }) => {
+      const { deviceId } = requireSession();
+      if (!opts.store) throw new GameError('storage_unavailable');
+      return opts.store.replay(resultId, playerKey(deviceId));
     });
 
     on('game:resume', ({ code }) => {
@@ -274,6 +382,10 @@ export function registerSocket(io: TraqueServer, games: GameManager, opts: Socke
       socket.leave(playerRoom(room.code, player.id));
       socket.data.gameCode = undefined;
       socket.data.playerId = undefined;
+      if (room.demo) {
+        games.delete(room.code); // une démo n'a qu'un seul humain : on la supprime
+        return undefined;
+      }
       if (room.phase === 'ended') room.markLeft(player.id);
       if (room.phase === 'lobby') {
         // Dans le lobby : le joueur est vraiment retiré (ses autres onglets aussi).
@@ -315,9 +427,7 @@ export function registerSocket(io: TraqueServer, games: GameManager, opts: Socke
 
     on('game:start', () => {
       const { room, player } = requireGame();
-      room.start(player.id, now());
-      broadcastState(room);
-      tickRoom(room); // avance de 0 min : la chasse commence immédiatement
+      startRoom(room, player.id);
       return undefined;
     });
 
@@ -329,21 +439,6 @@ export function registerSocket(io: TraqueServer, games: GameManager, opts: Socke
       sendPositionUpdate(room, player);
       return undefined;
     });
-
-    /**
-     * Après une action sur une prise : tout le monde reçoit le nouvel état ; si quelqu'un
-     * a été attrapé, la visibilité change (positions complètes) et la partie peut être finie.
-     */
-    const afterCatch = (room: GameRoom, caught: boolean) => {
-      broadcastState(room);
-      if (!caught) return;
-      for (const p of room.players.values()) {
-        if (p.isBot) continue;
-        sendFullPositions(room, p.id);
-        sendChatHistory(room, p);
-      }
-      tickRoom(room); // vérifie la victoire (plus aucun fuyard ?)
-    };
 
     on('catch:claim', ({ targetId }) => {
       const { room, player } = requireGame();

@@ -27,7 +27,7 @@ export type TestClient = Socket<ServerToClientEvents, ClientToServerEvents> & {
 };
 
 /** Démarre un serveur sur un port libre et fournit une fonction pour créer des clients. */
-export async function startTestServer(extra: Pick<AppOptions, 'push'> = {}) {
+export async function startTestServer(extra: Pick<AppOptions, 'push' | 'store' | 'random'> = {}) {
   // Fausse horloge : `clock.advance(5000)` fait « passer » 5 secondes instantanément.
   const clock = {
     t: Date.now(),
@@ -77,7 +77,7 @@ export async function startTestServer(extra: Pick<AppOptions, 'push'> = {}) {
    */
   async function startedGame(nHunters: number, nRunners: number) {
     const host = await connect('H0');
-    const { code } = unwrap(await host.call('game:create', { settings: settingsWithZone, team: 'hunter' }));
+    const { code } = unwrap(await host.call('game:create', { group: { name: 'Potes' }, settings: settingsWithZone, team: 'hunter' }));
     const hunters = [host];
     const runners: TestClient[] = [];
     for (let i = 1; i < nHunters; i++) hunters.push(await connect(`H${i}`));

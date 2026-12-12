@@ -20,6 +20,13 @@ export const config = {
    * Ex. DEV_MINUTE_MS=2000 → une partie de 5 min dure 10 secondes. Ne pas utiliser en production.
    */
   minuteMs: int('DEV_MINUTE_MS', 60_000),
+  /**
+   * Base PostgreSQL, ex. postgres://traque:motdepasse@host.docker.internal:5432/traque
+   * Vide = base PGlite locale dans `PGLITE_DIR` (développement, rien à installer).
+   */
+  databaseUrl: process.env.DATABASE_URL || undefined,
+  /** `memory` = base effacée à l'arrêt (tests de bout en bout). */
+  pgliteDir: process.env.PGLITE_DIR === 'memory' ? undefined : (process.env.PGLITE_DIR ?? '.data/pglite'),
   /** Nom de l'appli affiché dans les notifications. */
   appName: process.env.APP_NAME ?? 'TRAQUE',
 };

@@ -76,7 +76,10 @@ export function InGameView({ game }: { game: GameStateView }) {
             <span className="team-dot" />
             {t('game.youAre', { team: t(`team.${team}`) })}
           </span>
-          <span className="hud-phase">{game.phase === 'headstart' ? t('game.phaseHeadstart') : t('game.phaseHunt')}</span>
+          <span className="hud-phase">
+            {game.demo && <span className="demo-badge">{t('demo.badge')}</span>}
+            {game.phase === 'headstart' ? t('game.phaseHeadstart') : t('game.phaseHunt')}
+          </span>
         </div>
         <div className="hud-card hud-timer">
           <Countdown endsAt={game.phaseEndsAt} testId="hud-timer" />

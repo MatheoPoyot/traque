@@ -1521,3 +1521,66 @@ input[type='range']::-moz-range-thumb {
   width: 26px;
   border-radius: 999px;
 }
+
+/* ------------------------------------------------------------------------- */
+/* Accueil (boutons secondaires), classement, replay, démo                   */
+/* ------------------------------------------------------------------------- */
+
+.home-more {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.home-more .btn {
+  font-size: 1rem;
+  min-height: 56px;
+  padding: 0 10px;
+}
+
+.home-more .btn:first-child {
+  grid-column: 1 / -1;
+}
+
+.recent-game {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+}
+
+.recent-game .btn {
+  min-height: 44px;
+  flex-shrink: 0;
+}
+
+.replay-controls {
+  position: absolute;
+  z-index: 600;
+  left: 10px;
+  right: 10px;
+  bottom: calc(12px + var(--safe-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: var(--radius);
+  background: rgba(14, 14, 16, 0.92);
+}
+
+.replay-controls input[type='range'] {
+  width: 100%;
+  accent-color: var(--red);
+}
+
+.demo-badge {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: #7c5cff;
+  color: #fff;
+  font-size: 0.75rem;
+  letter-spacing: 0.05em;
+}

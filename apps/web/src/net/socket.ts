@@ -10,6 +10,7 @@ import type {
 import { getCurrentGame, getDeviceId, setCurrentGame } from '../lib/device';
 import { toast } from '../components/toast';
 import { alertFor } from '../lib/alerts';
+import { rememberGroup } from '../lib/groups';
 import { resendPushSubscription } from '../lib/push';
 import { t } from '../i18n';
 import { useGameStore } from '../store/gameStore';
@@ -88,6 +89,8 @@ export function startConnection(): void {
   socket.on('game:state', (state) => {
     useGameStore.getState().setGame(state);
     setCurrentGame(state.code);
+    // On retient le groupe d'amis à la fin de la manche (pour retrouver son classement).
+    if (state.group && state.phase === 'ended') rememberGroup(state.group);
   });
   socket.on('pos:live', ({ full, positions }) => {
     useGameStore.getState().applyPositions(full, positions);

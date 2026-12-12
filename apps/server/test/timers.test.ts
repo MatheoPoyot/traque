@@ -156,7 +156,7 @@ describe('minuteries (via le réseau)', () => {
   it('avance de 0 min : la chasse démarre dès le lancement', async () => {
     const host = await server.connect('H');
     const { code } = unwrap(
-      await host.call('game:create', { settings: { ...settingsWithZone, headStartMin: 0 }, team: 'hunter' }),
+      await host.call('game:create', { group: { name: 'Potes' }, settings: { ...settingsWithZone, headStartMin: 0 }, team: 'hunter' }),
     );
     for (const n of ['A', 'B']) {
       const c = await server.connect(n);

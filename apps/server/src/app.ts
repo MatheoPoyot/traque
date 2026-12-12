@@ -2,6 +2,7 @@ import Fastify from 'fastify';
 import { Server } from 'socket.io';
 import { GameManager } from './game/GameManager';
 import { PushService } from './push/PushService';
+import type { Store } from './store/Store';
 import { registerSocket, type TraqueServer } from './socket/registerSocket';
 
 export interface AppOptions {
@@ -17,6 +18,10 @@ export interface AppOptions {
   /** Service de notifications Web Push (absent = pas de notifications). */
   push?: PushService;
   appName?: string;
+  /** Base de données (classement, replays). */
+  store?: Store;
+  /** Hasard (tests). */
+  random?: () => number;
 }
 
 /** Construit le serveur HTTP (Fastify) + WebSocket (Socket.IO), sans le démarrer. */
@@ -38,7 +43,13 @@ export async function buildApp(opts: AppOptions = {}) {
     // Petits messages seulement (positions, chat). On limite la taille pour éviter les abus.
     maxHttpBufferSize: 200_000,
   });
-  const { tick } = registerSocket(io, games, { now: opts.now, push: opts.push, appName: opts.appName });
+  const { tick } = registerSocket(io, games, {
+    now: opts.now,
+    push: opts.push,
+    appName: opts.appName,
+    store: opts.store,
+    random: opts.random,
+  });
 
   // Le « tic » : toutes les secondes, le serveur fait avancer les parties en cours.
   const ticker = opts.autoTick === false ? null : setInterval(tick, 1000);

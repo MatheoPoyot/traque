@@ -177,7 +177,7 @@ describe('hors zone (via le réseau)', () => {
   it('la zone actuelle et la prochaine sont envoyées à tous', async () => {
     const host = await server.connect('H');
     const settings = { ...settingsWithZone, headStartMin: 0, shrink: { enabled: true, finalDiameterM: 300, intervalMin: 10 } };
-    const { code } = unwrap(await host.call('game:create', { settings, team: 'hunter' }));
+    const { code } = unwrap(await host.call('game:create', { group: { name: 'Potes' }, settings, team: 'hunter' }));
     for (const n of ['A', 'B']) {
       const c = await server.connect(n);
       unwrap(await c.call('game:join', { code, team: 'runner' }));

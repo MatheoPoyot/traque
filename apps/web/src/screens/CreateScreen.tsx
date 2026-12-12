@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { DEFAULT_SETTINGS, type GameSettings, type TeamChoice } from '@traque/shared';
+import { GroupPicker, type GroupChoice } from '../components/GroupPicker';
 import { SettingsForm } from '../components/SettingsForm';
 import { TeamPicker } from '../components/TeamPicker';
 import { toastError } from '../components/toast';
 import { t } from '../i18n';
 import { setCurrentGame } from '../lib/device';
+import { knownGroups } from '../lib/groups';
 import { call } from '../net/socket';
 import { useGameStore } from '../store/gameStore';
 
@@ -17,10 +19,16 @@ export function CreateScreen() {
   const [settings, setSettings] = useState<GameSettings>(DEFAULT_SETTINGS);
   const [team, setTeam] = useState<TeamChoice>('hunter');
   const [busy, setBusy] = useState(false);
+  // Par défaut : le dernier groupe utilisé sur ce téléphone.
+  const [group, setGroup] = useState<GroupChoice>(() => {
+    const last = knownGroups()[0];
+    return last ? { id: last.id, name: last.name } : { name: t('group.default') };
+  });
+  const groupName = group.name.trim();
 
   const create = async () => {
     setBusy(true);
-    const res = await call('game:create', { settings, team });
+    const res = await call('game:create', { settings, team, group: { id: group.id, name: groupName } });
     setBusy(false);
     if (!res.ok) return toastError(res.error);
     setGame(res.data);
@@ -42,12 +50,17 @@ export function CreateScreen() {
         <TeamPicker value={team} onChange={setTeam} />
       </section>
 
+      <section className="stack">
+        <h2 className="label" style={{ margin: 0 }}>{t('group.title')}</h2>
+        <GroupPicker value={group} onChange={setGroup} />
+      </section>
+
       <section className="card">
         <SettingsForm value={settings} onChange={setSettings} />
       </section>
 
       <div className="bottom-bar">
-        <button className="btn btn-primary btn-block" disabled={busy || !sessionReady} onClick={create}>
+        <button className="btn btn-primary btn-block" disabled={busy || !sessionReady || !groupName} onClick={create}>
           {t('create.submit')}
         </button>
       </div>

@@ -12,7 +12,7 @@ afterEach(async () => {
 describe('lobby', () => {
   it('crée une partie, d\'autres joueurs la rejoignent par son code', async () => {
     const host = await server.connect('Hôte');
-    const created = unwrap(await host.call('game:create', { settings: settingsWithZone, team: 'hunter' }));
+    const created = unwrap(await host.call('game:create', { group: { name: 'Potes' }, settings: settingsWithZone, team: 'hunter' }));
     expect(created.code).toMatch(/^[A-Z2-9]{6}$/);
     expect(created.hostId).toBe(created.youId);
 
@@ -36,14 +36,14 @@ describe('lobby', () => {
     const built = server;
     const { io: ioClient } = await import('socket.io-client');
     const raw = ioClient(`http://127.0.0.1:${built.port}`, { transports: ['websocket'], forceNew: true });
-    const res = await new Promise((r) => raw.emit('game:create', { settings: settingsWithZone, team: 'hunter' }, r));
+    const res = await new Promise((r) => raw.emit('game:create', { group: { name: 'Potes' }, settings: settingsWithZone, team: 'hunter' }, r));
     expect(res).toEqual({ ok: false, error: 'no_session' });
     raw.disconnect();
   });
 
   it('« Aléatoire » équilibre les équipes', async () => {
     const host = await server.connect('Hôte');
-    const { code } = unwrap(await host.call('game:create', { settings: settingsWithZone, team: 'hunter' }));
+    const { code } = unwrap(await host.call('game:create', { group: { name: 'Potes' }, settings: settingsWithZone, team: 'hunter' }));
     for (let i = 0; i < 5; i++) {
       const c = await server.connect(`J${i}`);
       unwrap(await c.call('game:join', { code, team: 'random' }));
@@ -56,7 +56,7 @@ describe('lobby', () => {
 
   it('seul l\'hôte peut déplacer un joueur, régler la partie et la lancer', async () => {
     const host = await server.connect('Hôte');
-    const { code } = unwrap(await host.call('game:create', { settings: settingsWithZone, team: 'hunter' }));
+    const { code } = unwrap(await host.call('game:create', { group: { name: 'Potes' }, settings: settingsWithZone, team: 'hunter' }));
     const a = await server.connect('A');
     const b = await server.connect('B');
     const aState = unwrap(await a.call('game:join', { code, team: 'runner' }));
@@ -81,7 +81,7 @@ describe('lobby', () => {
 
   it('refuse de lancer avec des équipes invalides ou sans zone', async () => {
     const host = await server.connect('Hôte');
-    const { code } = unwrap(await host.call('game:create', { settings: settingsWithZone, team: 'hunter' }));
+    const { code } = unwrap(await host.call('game:create', { group: { name: 'Potes' }, settings: settingsWithZone, team: 'hunter' }));
     const a = await server.connect('A');
     const b = await server.connect('B');
     unwrap(await a.call('game:join', { code, team: 'hunter' }));
@@ -105,7 +105,7 @@ describe('lobby', () => {
 
   it('reconnexion : le joueur retrouve sa place avec le même appareil', async () => {
     const host = await server.connect('Hôte');
-    const { code } = unwrap(await host.call('game:create', { settings: settingsWithZone, team: 'hunter' }));
+    const { code } = unwrap(await host.call('game:create', { group: { name: 'Potes' }, settings: settingsWithZone, team: 'hunter' }));
     const a = await server.connect('A');
     const first = unwrap(await a.call('game:join', { code, team: 'runner' }));
 
@@ -124,7 +124,7 @@ describe('lobby', () => {
 
   it('si l\'hôte quitte le lobby, un autre joueur devient hôte', async () => {
     const host = await server.connect('Hôte');
-    const { code } = unwrap(await host.call('game:create', { settings: settingsWithZone, team: 'hunter' }));
+    const { code } = unwrap(await host.call('game:create', { group: { name: 'Potes' }, settings: settingsWithZone, team: 'hunter' }));
     const a = await server.connect('A');
     const aState = unwrap(await a.call('game:join', { code, team: 'runner' }));
     unwrap(await host.call('game:leave', {}));
@@ -137,7 +137,7 @@ describe('lobby', () => {
 
   it('n\'envoie jamais l\'identifiant d\'appareil aux autres joueurs', async () => {
     const host = await server.connect('Hôte');
-    const { code } = unwrap(await host.call('game:create', { settings: settingsWithZone, team: 'hunter' }));
+    const { code } = unwrap(await host.call('game:create', { group: { name: 'Potes' }, settings: settingsWithZone, team: 'hunter' }));
     const a = await server.connect('A');
     unwrap(await a.call('game:join', { code, team: 'runner' }));
     await waitFor(() => host.lastState?.players.length === 2);

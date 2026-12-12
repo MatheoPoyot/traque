@@ -1,8 +1,9 @@
 import { z } from 'zod';
 import { CODE_ALPHABET, CODE_LENGTH, type Team, type TeamProblem } from './rules';
 import { ALL_QUICK_IDS, CHAT_MAX_LENGTH, type ChatMessage } from './chat';
+import { GROUP_NAME_MAX, type GroupRef, type LeaderboardView, type ReplayData } from './history';
 import type { Circle } from './geo';
-import { gameSettingsSchema, type GameSettings } from './settings';
+import { latLngSchema, gameSettingsSchema, type GameSettings } from './settings';
 
 // ===========================================================================
 // CONTRAT DES ÉVÉNEMENTS WEBSOCKET
@@ -125,6 +126,10 @@ export interface GameStateView {
   /** Délais hors zone avant d'être visible / attrapé (ms). */
   outOfZoneExposeMs: number;
   outOfZoneCatchMs: number;
+  /** Groupe d'amis (classement) ; `null` pour une partie de démo. */
+  group: GroupRef | null;
+  /** Partie de démo contre des bots (non comptée au classement). */
+  demo: boolean;
 }
 
 export interface GameResult {
@@ -136,6 +141,8 @@ export interface GameResult {
   scores: PlayerScore[];
   /** Toutes les prises de la manche, dans l'ordre. */
   catches: CatchView[];
+  /** Identifiant du résultat enregistré (pour le replay) ; `null` pour une démo. */
+  resultId: string | null;
 }
 
 /** Détail des points d'un joueur (voir packages/shared/src/scoring.ts). */
@@ -201,6 +208,8 @@ export type ErrorCode =
   | 'catch_cooldown'
   | 'not_allowed'
   | 'rate_limited'
+  | 'not_found'
+  | 'storage_unavailable'
   | 'internal';
 
 /** Réponse (accusé de réception) à chaque message du client. */
@@ -217,7 +226,21 @@ export const clientSchemas = {
     profile: profileSchema,
   }),
   /** L'hôte crée une partie. Réponse : l'état de la partie (avec son code). */
-  'game:create': z.object({ settings: gameSettingsSchema, team: teamChoiceSchema }),
+  /**
+   * Créer une partie. `group` : groupe d'amis pour le classement (`id` absent = nouveau groupe).
+   * Le groupe est gardé quand on rejoue.
+   */
+  'game:create': z.object({
+    settings: gameSettingsSchema,
+    team: teamChoiceSchema,
+    group: z.object({ id: z.uuid().optional(), name: z.string().trim().min(1).max(GROUP_NAME_MAX) }),
+  }),
+  /** Partie de démo contre des bots, centrée sur ma position. */
+  'demo:start': z.object({ team: teamSchema, center: latLngSchema }),
+  /** Classement d'un groupe d'amis. */
+  'leaderboard:get': z.object({ groupId: z.uuid(), period: z.enum(['all', 'month']) }),
+  /** Replay d'une partie terminée (participants uniquement, pendant 7 jours). */
+  'replay:get': z.object({ resultId: z.uuid() }),
   /** Rejoindre une partie avec son code et le choix d'équipe. */
   'game:join': z.object({ code: gameCodeSchema, team: teamChoiceSchema }),
   /** Revenir dans une partie après une coupure réseau ou un rechargement de page. */
@@ -268,6 +291,9 @@ export interface ClientAckData {
   'session:hello': { serverNow: number };
   'game:create': GameStateView;
   'game:join': GameStateView;
+  'demo:start': GameStateView;
+  'leaderboard:get': LeaderboardView;
+  'replay:get': ReplayData;
   'game:resume': GameStateView;
   'game:leave': undefined;
   'lobby:setTeam': undefined;

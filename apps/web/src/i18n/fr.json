@@ -23,10 +23,12 @@
   "home": {
     "create": "Créer une partie",
     "join": "Rejoindre",
-    "soon": "Bientôt : tutoriel, classement et partie contre des bots",
     "hello": "Salut {name}",
     "editProfile": "Modifier mon profil",
-    "setup": "📲 Installer l'appli et autorisations"
+    "setup": "📲 Installer l'appli et autorisations",
+    "demo": "🤖 Démo contre des bots",
+    "tutorial": "📖 Comment jouer",
+    "leaderboard": "🏆 Classement"
   },
   "profile": {
     "title": "Ton profil",
@@ -168,7 +170,9 @@
       "neverCaught": "jamais attrapé +{n}",
       "catches": "prises +{n}",
       "teamBonus": "équipe +{n}"
-    }
+    },
+    "replay": "🎬 Revoir la partie",
+    "leaderboard": "🏆 Classement du groupe"
   },
   "connection": {
     "offline": "Connexion perdue… reconnexion en cours",
@@ -187,7 +191,9 @@
     "zone_missing": "La zone n'est pas placée.",
     "rate_limited": "Doucement ! Trop d'actions d'un coup.",
     "internal": "Erreur du serveur, réessaie.",
-    "timeout": "Le serveur ne répond pas. Vérifie ta connexion."
+    "timeout": "Le serveur ne répond pas. Vérifie ta connexion.",
+    "not_found": "Introuvable.",
+    "storage_unavailable": "Le classement n'est pas disponible pour l'instant."
   },
   "radio": {
     "button": "Radio",
@@ -277,5 +283,85 @@
       "Caché ? Active le mode cachette 🌙 : écran presque noir, le jeu continue. Appui long pour en sortir.",
       "Pense à charger ton téléphone : le GPS consomme de la batterie."
     ]
+  },
+  "group": {
+    "title": "Groupe d'amis",
+    "choose": "Choisir le groupe",
+    "new": "➕ Nouveau groupe…",
+    "name": "Nom du groupe",
+    "placeholder": "Ex. : Les potes du foot",
+    "default": "Mes potes",
+    "hint": "Le classement est calculé par groupe. Le groupe est gardé quand vous rejouez."
+  },
+  "demo": {
+    "title": "Démo",
+    "intro": "Entraîne-toi contre des bots, tout seul, autour de ta position. 10 minutes, zone de 600 m. Rien n'est compté au classement.",
+    "asHunter": "Je chasse 3 bots",
+    "asRunner": "Je me cache (1 bot chasseur)",
+    "start": "Lancer la démo",
+    "locating": "Recherche de ta position…",
+    "noLocation": "Position introuvable : la démo se jouera autour d'un point par défaut.",
+    "badge": "DÉMO",
+    "hunterHint": "Les bots se cachent dans la zone. Utilise les pings pour les trouver, approche-toi (moins de 40 m) puis annonce la prise.",
+    "runnerHint": "Un bot chasseur suit les pings. Bouge entre deux pings pour le semer !"
+  },
+  "tutorial": {
+    "title": "Comment jouer",
+    "next": "Suivant",
+    "prev": "Précédent",
+    "done": "J'ai compris",
+    "tryDemo": "Essayer contre des bots",
+    "slides": [
+      {
+        "icon": "🎯",
+        "title": "Deux équipes",
+        "text": "Les **fuyards** se cachent, les **chasseurs** les traquent. Au départ, les fuyards ont quelques minutes d'avance : les chasseurs attendent."
+      },
+      {
+        "icon": "📡",
+        "title": "Les pings",
+        "text": "Les chasseurs ne voient pas les fuyards en direct. À chaque **ping** (toutes les 5 min par défaut), ils découvrent où se trouvait chaque fuyard à cet instant. Les fuyards voient leurs coéquipiers en direct, jamais les chasseurs."
+      },
+      {
+        "icon": "⭕",
+        "title": "La zone",
+        "text": "Reste dans le cercle rouge ! Hors zone plus de 30 s, tu deviens visible par les chasseurs ; plus de 2 min, tu es éliminé. La zone peut rétrécir : la prochaine est annoncée en pointillés."
+      },
+      {
+        "icon": "✋",
+        "title": "Attraper et marquer",
+        "text": "Un chasseur qui touche un fuyard appuie sur « J'ai attrapé… ». Le fuyard confirme ou conteste. Points : fuyard +1 toutes les 3 min libre, +10 s'il n'est jamais pris ; chasseur +3 par prise, +10 si tous les fuyards sont éliminés."
+      }
+    ]
+  },
+  "leaderboard": {
+    "title": "Classement",
+    "none": "Aucun groupe pour l'instant. Termine une partie avec tes amis et le classement apparaîtra ici.",
+    "total": "Total",
+    "month": "Ce mois-ci",
+    "player": "Joueur",
+    "pts": "pts",
+    "games": "{n} partie(s) · {w} victoire(s)",
+    "you": "toi",
+    "empty": "Aucune partie sur cette période.",
+    "recent": "Dernières parties",
+    "replay": "Revoir",
+    "replayGone": "Replay effacé (7 jours)",
+    "notPlayed": "Tu n'y as pas joué",
+    "winnerHunters": "Victoire des chasseurs",
+    "winnerRunners": "Victoire des fuyards",
+    "players": "{n} joueurs",
+    "error": "Classement indisponible pour l'instant."
+  },
+  "replay": {
+    "title": "Replay",
+    "loading": "Chargement…",
+    "play": "Lecture",
+    "pause": "Pause",
+    "speed": "Vitesse",
+    "gone": "Ce replay n'existe plus (les trajets sont effacés au bout de 7 jours).",
+    "forbidden": "Seuls les joueurs de cette partie peuvent la revoir.",
+    "privacy": "Trajets effacés automatiquement 7 jours après la partie.",
+    "caught": "✋ {runner} attrapé"
   }
 }

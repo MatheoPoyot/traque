@@ -60,7 +60,7 @@ describe('partage des positions (filtrage côté serveur)', () => {
   it('refuse les positions en dehors d\'une manche', async () => {
     const host = await server.connect('Hôte');
     const { DEFAULT_SETTINGS } = await import('@traque/shared');
-    unwrap(await host.call('game:create', { settings: DEFAULT_SETTINGS, team: 'hunter' }));
+    unwrap(await host.call('game:create', { group: { name: 'Potes' }, settings: DEFAULT_SETTINGS, team: 'hunter' }));
     expect(await host.call('loc:update', PARIS)).toEqual({ ok: false, error: 'not_playing' });
   });
 

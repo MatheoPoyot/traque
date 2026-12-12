@@ -18,6 +18,8 @@ import {
   LOCATION_MIN_INTERVAL_MS,
   computeScores,
   type GameEvent,
+  type GroupRef,
+  type LatLng,
   type PendingCatchView,
   OUT_OF_ZONE_CATCH_MIN,
   OUT_OF_ZONE_EXPOSE_MIN,
@@ -136,6 +138,12 @@ export class GameRoom {
    * La couche réseau les récupère avec `drainFeed()` après chaque action.
    */
   private feed: GameEvent[] = [];
+  /** Groupe d'amis (classement) ; `null` pour une démo. Gardé quand on rejoue. */
+  group: GroupRef | null = null;
+  /** Partie de démo contre des bots : personne d'autre ne peut la rejoindre, rien n'est enregistré. */
+  demo = false;
+  /** Zone au fil de la manche (pour le replay). */
+  zoneHistory: { at: number; center: LatLng; diameterM: number }[] = [];
   /** Notifications Web Push à envoyer (récupérées par la couche réseau). */
   private pushQueue: PushNotice[] = [];
   /** Radio d'équipe : derniers messages de chaque canal. */
@@ -298,6 +306,7 @@ export class GameRoom {
     for (const p of this.players.values()) p.startTeam = p.team;
     const z = this.settings.zone;
     this.zone = z.enabled && z.center ? { center: z.center, diameterM: z.diameterM } : null;
+    this.zoneHistory = this.zone ? [{ at: now, ...this.zone }] : [];
     this.phaseEndsAt = now + this.settings.headStartMin * this.minuteMs;
     // Remarque : si l'avance est de 0 min, la chasse commence au « tic » suivant,
     // que la couche réseau déclenche juste après le lancement.
@@ -345,6 +354,7 @@ export class GameRoom {
       this.zone = this.nextZone;
       this.shrinkStep++;
       this.planNextZone();
+      this.zoneHistory.push({ at: now, ...this.zone! });
       events.push('zone');
     }
 
@@ -500,6 +510,8 @@ export class GameRoom {
       reason,
       endedAt: at,
       catches: this.catches.map((c) => ({ ...c })),
+      // Identifiant du résultat enregistré en base (pas de classement pour une démo).
+      resultId: this.group && !this.demo ? randomUUID() : null,
       scores: computeScores({
         players: [...this.players.values()].map((p) => ({ id: p.id, startTeam: p.startTeam, endTeam: p.team })),
         catches: this.catches,
@@ -650,7 +662,6 @@ export class GameRoom {
     for (const p of this.players.values()) {
       Object.assign(p, {
         team: p.startTeam,
-        ready: false,
         status: 'active',
         signalLost: false,
         exposed: false,
@@ -659,6 +670,7 @@ export class GameRoom {
         lastAttemptAt: undefined,
         track: [],
         left: false,
+        ready: p.isBot, // les bots sont toujours prêts
       } satisfies Partial<Player>);
     }
     this.phase = 'lobby';
@@ -667,6 +679,7 @@ export class GameRoom {
     this.lastPing = null;
     this.result = null;
     this.zone = this.nextZone = null;
+    this.zoneHistory = [];
     this.catches.length = 0;
     this.contested.length = 0;
     this.pendingCatches.clear();
@@ -710,6 +723,15 @@ export class GameRoom {
     const last = p.track[p.track.length - 1];
     if (!last || now - last.at >= TRACK_SAMPLE_MS) p.track.push({ lat: fix.lat, lng: fix.lng, at: now });
     return 'ok';
+  }
+
+  /** Déplace un bot (positions calculées par le serveur, sans les contrôles anti-triche). */
+  moveBot(playerId: string, lat: number, lng: number, now: number): void {
+    const p = this.getPlayer(playerId);
+    if (!p.isBot || !this.isRunning() || p.status !== 'active') return;
+    p.lastFix = { lat, lng, accuracy: 5, at: now };
+    const last = p.track[p.track.length - 1];
+    if (!last || now - last.at >= TRACK_SAMPLE_MS) p.track.push({ lat, lng, at: now });
   }
 
   setBackground(playerId: string, background: boolean): void {
@@ -769,6 +791,8 @@ export class GameRoom {
       ),
       outOfZoneExposeMs: OUT_OF_ZONE_EXPOSE_MIN * this.minuteMs,
       outOfZoneCatchMs: OUT_OF_ZONE_CATCH_MIN * this.minuteMs,
+      group: this.group,
+      demo: this.demo,
     };
   }
 
