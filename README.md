@@ -25,7 +25,6 @@ pas besoin d'installer PostgreSQL en local (le serveur utilise une base embarqu�
 ```bash
 git clone https://github.com/MatheoPoyot/traque.git
 cd traque
-git checkout developpement
 pnpm install      # installe les dépendances
 pnpm dev          # lance le serveur (port 3100) et le site (port 5173)
 ```
@@ -133,7 +132,7 @@ construit (`apps/web/dist`) et transmet `/api` et `/socket.io` au serveur Node.
 
 | Quoi | Où |
 |------|----|
-| Code | `/var/www/traque` (clone de la branche `developpement`) |
+| Code | `/var/www/traque` (clone de la branche `main`) |
 | Réglages | `/var/www/traque/.env` (lisible seulement par toi) |
 | Serveur Node | service systemd `traque`, sur `127.0.0.1:3050` |
 | Base | PostgreSQL du VPS, base et utilisateur `traque` |
@@ -163,7 +162,7 @@ Pour suivre les journaux du serveur : `journalctl -u traque -f`.
 3. **Code** :
    ```bash
    cd /var/www
-   git clone -b developpement https://github.com/MatheoPoyot/traque.git
+   git clone https://github.com/MatheoPoyot/traque.git
    cd traque
    npx pnpm@10.28.0 install --frozen-lockfile
    npx pnpm@10.28.0 build
