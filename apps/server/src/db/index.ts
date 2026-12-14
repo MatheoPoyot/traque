@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PGlite } from '@electric-sql/pglite';
@@ -47,6 +47,8 @@ export async function openDatabase(opts: { url?: string; dataDir?: string } = {}
     const host = new URL(opts.url).host;
     return { db: db as unknown as Db, label: `PostgreSQL (${host})`, close: () => pool.end() };
   }
+  // Premier lancement : le dossier de la base locale n'existe pas encore.
+  if (opts.dataDir) mkdirSync(opts.dataDir, { recursive: true });
   const client = new PGlite(opts.dataDir);
   const db = drizzlePglite(client, { schema });
   await migratePglite(db, { migrationsFolder: migrationsFolder() });

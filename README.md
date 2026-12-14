@@ -19,18 +19,42 @@ packages/shared  → le « contrat » commun : types et schémas Zod des message
 
 ## Lancer en local (sur ton ordinateur)
 
-Prérequis : [Node.js 22](https://nodejs.org) et pnpm (`npm install -g pnpm`).
+Prérequis : [Node.js 22](https://nodejs.org) et pnpm (`npm install -g pnpm`). Rien d'autre :
+pas besoin d'installer PostgreSQL en local (le serveur utilise une base embarquée).
 
 ```bash
+git clone https://github.com/MatheoPoyot/traque.git
+cd traque
+git checkout developpement
 pnpm install      # installe les dépendances
 pnpm dev          # lance le serveur (port 3100) et le site (port 5173)
 ```
 
 Puis ouvre http://localhost:5173. Pour simuler plusieurs joueurs, ouvre plusieurs fenêtres
-de navigation privée (chacune a son propre profil).
+de navigation privée (chacune a son propre profil). Dans Chrome, l'outil « Capteurs »
+(F12 → ⋮ → More tools → Sensors) permet de donner une fausse position GPS à chaque fenêtre.
 
-Pour tester depuis ton téléphone sur le même Wi-Fi, utilise l'adresse « Network » affichée par
-`pnpm dev`. ⚠️ La géolocalisation exige HTTPS sur téléphone : ce sera géré au déploiement.
+### Tester avec de vrais téléphones (même Wi-Fi)
+
+Le GPS d'un téléphone ne marche qu'en HTTPS. Lance plutôt :
+
+```bash
+pnpm dev:telephone
+```
+
+1. Le terminal affiche une adresse « Network », par exemple `https://192.168.1.20:5173`.
+2. Ouvre-la sur chaque téléphone (ils doivent être sur le **même Wi-Fi** que l'ordinateur).
+3. Le téléphone prévient que le certificat n'est « pas sûr » : c'est normal (certificat de
+   test). Choisis « Paramètres avancés » puis « Continuer vers le site » (Android) ou
+   « Afficher les détails » puis « Consulter ce site web » (iPhone).
+4. Autorise la position quand c'est demandé.
+
+Limites de ce mode : l'installation sur l'écran d'accueil et les notifications ne
+marchent pas (il faut un vrai certificat, ce sera le cas une fois en ligne). Et le jeu
+ne marche que tant que les téléphones captent le Wi-Fi de la maison.
+
+Si le pare-feu de l'ordinateur demande d'autoriser Node.js sur le réseau, accepte
+(réseau privé).
 
 ## Tests
 
@@ -47,6 +71,7 @@ Les tests de bout en bout lancent leur propre serveur en **temps accéléré** (
 
 ```bash
 DEV_MINUTE_MS=2000 pnpm dev   # 1 minute de jeu = 2 secondes (jamais en production !)
+# Sous Windows (PowerShell) : $env:DEV_MINUTE_MS=2000; pnpm dev
 ```
 
 ### Notifications (Web Push)

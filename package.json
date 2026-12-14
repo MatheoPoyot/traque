@@ -8,6 +8,7 @@
   },
   "scripts": {
     "dev": "pnpm --parallel --filter @traque/server --filter @traque/web dev",
+    "dev:telephone": "pnpm --parallel --filter @traque/server --filter @traque/web dev:telephone",
     "build": "pnpm --filter @traque/web build && pnpm --filter @traque/server build",
     "test": "pnpm -r test",
     "typecheck": "pnpm -r typecheck",

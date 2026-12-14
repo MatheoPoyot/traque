@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import basicSsl from '@vitejs/plugin-basic-ssl';
 import { VitePWA } from 'vite-plugin-pwa';
 import { APP } from './src/config';
 
@@ -7,9 +8,12 @@ import { APP } from './src/config';
 // En production, c'est Nginx qui fait ce travail.
 // Adresse du serveur Node (modifiable pour les tests de bout en bout).
 const API = process.env.VITE_API_TARGET ?? 'http://127.0.0.1:3100';
+// `pnpm dev:telephone` : HTTPS avec un certificat de test, pour que le GPS marche
+// sur un téléphone du même Wi-Fi (le téléphone affichera un avertissement à accepter).
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [
+    ...(mode === 'telephone' ? [basicSsl()] : []),
     react(),
     // Le nom de l'appli (src/config.ts) est aussi mis dans index.html.
     { name: 'app-name', transformIndexHtml: (html) => html.replaceAll('%APP_NAME%', APP.name) },
@@ -56,4 +60,4 @@ export default defineConfig({
       '/socket.io': { target: API, ws: true },
     },
   },
-});
+}));
