@@ -3,7 +3,7 @@
 Application web (PWA) de cache-cache géolocalisé en temps réel, à jouer entre amis sur téléphone.
 100 % gratuite, sans pub, sans compte.
 
-> 🚧 En cours de développement. Le guide de déploiement sur le VPS sera ajouté à l'étape 9.
+> En ligne sur https://traque.matheopoyot.fr — voir « Mettre en ligne sur le VPS » plus bas.
 
 ## Organisation du projet
 
@@ -97,7 +97,7 @@ Les notifications préviennent un joueur dont l'appli est fermée ou l'écran é
 - En local, **rien à installer** : le serveur utilise PGlite, un PostgreSQL embarqué,
   rangé dans `apps/server/.data/pglite` (supprime ce dossier pour repartir de zéro).
 - En production, le serveur utilise le vrai PostgreSQL du VPS via la variable
-  `DATABASE_URL` (ex. `postgres://traque:motdepasse@host.docker.internal:5432/traque`).
+  `DATABASE_URL` (ex. `postgres://traque:motdepasse@127.0.0.1:5432/traque`).
 - Les tables sont créées et mises à jour **automatiquement** au démarrage.
 - Si tu modifies `apps/server/src/db/schema.ts`, crée la migration :
   `pnpm --filter @traque/server db:generate`.
@@ -126,6 +126,112 @@ Les notifications préviennent un joueur dont l'appli est fermée ou l'écran é
 - Pour changer l'icône : modifie `apps/web/public/icons/icon.svg`, puis lance
   `node apps/web/scripts/make-icons.mjs`.
 
+## Mettre en ligne sur le VPS
+
+Le VPS fait tourner Node et PostgreSQL directement (pas de Docker). Nginx sert le site
+construit (`apps/web/dist`) et transmet `/api` et `/socket.io` au serveur Node.
+
+| Quoi | Où |
+|------|----|
+| Code | `/var/www/traque` (clone de la branche `developpement`) |
+| Réglages | `/var/www/traque/.env` (lisible seulement par toi) |
+| Serveur Node | service systemd `traque`, sur `127.0.0.1:3050` |
+| Base | PostgreSQL du VPS, base et utilisateur `traque` |
+| Nginx | `/etc/nginx/sites-available/traque`, HTTPS par certbot |
+
+### Mettre à jour (le cas habituel)
+
+```bash
+ssh vps
+cd /var/www/traque
+git pull
+npx pnpm@10.28.0 install --frozen-lockfile
+npx pnpm@10.28.0 build
+sudo systemctl restart traque   # inutile si seul apps/web a changé
+```
+
+Les migrations de la base s'appliquent toutes seules au redémarrage.
+Pour suivre les journaux du serveur : `journalctl -u traque -f`.
+
+### Première installation (déjà faite, à refaire sur un nouveau serveur)
+
+1. **DNS** : un enregistrement `A` (et `AAAA` si besoin) `traque` vers l'IP du VPS.
+2. **Base** :
+   ```bash
+   sudo -u postgres psql -c "CREATE ROLE traque LOGIN PASSWORD 'un-mot-de-passe-long';" -c "CREATE DATABASE traque OWNER traque;"
+   ```
+3. **Code** :
+   ```bash
+   cd /var/www
+   git clone -b developpement https://github.com/MatheoPoyot/traque.git
+   cd traque
+   npx pnpm@10.28.0 install --frozen-lockfile
+   npx pnpm@10.28.0 build
+   ```
+4. **Réglages** : crée `/var/www/traque/.env` (puis `chmod 600 .env`). Les clés VAPID se
+   créent avec `apps/server/node_modules/.bin/web-push generate-vapid-keys`.
+   ```ini
+   NODE_ENV=production
+   HOST=127.0.0.1
+   PORT=3050
+   PUBLIC_URL=https://traque.matheopoyot.fr
+   DATABASE_URL=postgres://traque:un-mot-de-passe-long@127.0.0.1:5432/traque
+   VAPID_PUBLIC_KEY=...
+   VAPID_PRIVATE_KEY=...
+   VAPID_SUBJECT=https://traque.matheopoyot.fr
+   ```
+5. **Service** : `/etc/systemd/system/traque.service`, puis
+   `sudo systemctl daemon-reload && sudo systemctl enable --now traque`.
+   ```ini
+   [Unit]
+   Description=Traque
+   After=network.target postgresql.service
+   Wants=postgresql.service
+
+   [Service]
+   User=matheo
+   WorkingDirectory=/var/www/traque/apps/server
+   EnvironmentFile=/var/www/traque/.env
+   ExecStart=/usr/bin/node dist/index.js
+   Restart=always
+   RestartSec=3
+   MemoryMax=400M
+   NoNewPrivileges=true
+
+   [Install]
+   WantedBy=multi-user.target
+   ```
+6. **Nginx** : `/etc/nginx/sites-available/traque`, lien dans `sites-enabled`, puis
+   `sudo nginx -t && sudo systemctl reload nginx`.
+   ```nginx
+   server {
+     listen 80;
+     server_name traque.matheopoyot.fr;
+     root /var/www/traque/apps/web/dist;
+
+     location /api/ {
+       proxy_pass http://127.0.0.1:3050;
+       proxy_set_header Host $host;
+       proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+       proxy_set_header X-Forwarded-Proto $scheme;
+     }
+     location /socket.io/ {
+       proxy_pass http://127.0.0.1:3050;
+       proxy_http_version 1.1;
+       proxy_set_header Upgrade $http_upgrade;
+       proxy_set_header Connection "upgrade";
+       proxy_set_header Host $host;
+       proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+       proxy_read_timeout 1h;
+     }
+     location /assets/ { expires 1y; add_header Cache-Control "public, immutable"; }
+     location = /manifest.webmanifest { default_type application/manifest+json; }
+     location = /sw.js { add_header Cache-Control "no-cache"; }
+     location / { try_files $uri /index.html; add_header Cache-Control "no-cache"; }
+   }
+   ```
+7. **HTTPS** (une fois le DNS actif) : `sudo certbot --nginx -d traque.matheopoyot.fr`.
+
 ## Avancement
 
 - [x] 1. Lobby, codes de partie, connexion WebSocket
@@ -136,4 +242,4 @@ Les notifications préviennent un joueur dont l'appli est fermée ou l'écran é
 - [x] 6. Radio d'équipe, alertes, Web Push
 - [x] 7. PWA : installation, mode cachette, wake lock
 - [x] 8. Démo contre des bots, tutoriel, classement, replay
-- [ ] 9. Déploiement sur le VPS
+- [x] 9. Déploiement sur le VPS
